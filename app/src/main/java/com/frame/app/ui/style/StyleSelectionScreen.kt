@@ -75,7 +75,7 @@ fun StyleSelectionScreen(
     ) {
         Spacer(Modifier.height(Spacing.lg))
         Text(
-            text = "Choose your look",
+            text = "Choose your style",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
             color = SiyotEspresso,

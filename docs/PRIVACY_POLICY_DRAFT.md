@@ -21,10 +21,15 @@ provided by [your name or company] ([contact email]).
 
 ## Tips
 
-Siyot is free. You can choose to leave a tip through Google Play. Tips are
-handled entirely by Google Play: we never see your payment details, and a tip
-doesn't unlock anything. Google processes the payment under its own privacy
-policy (<https://policies.google.com/privacy>).
+Siyot is free. You can choose to leave a tip, and a tip doesn't unlock anything.
+
+- **Google Play version:** tips are handled entirely by Google Play. We never see
+  your payment details. Google processes the payment under its own privacy
+  policy (<https://policies.google.com/privacy>).
+- **Version downloaded from GitHub:** the app shows a QR code you can scan or
+  save to send a bank transfer. The transfer happens in your own banking or
+  e-wallet app, not in Siyot. Your bank may show us the sender's name it attaches
+  to the transfer. We use it only to say thanks, if at all.
 
 ## Permissions
 

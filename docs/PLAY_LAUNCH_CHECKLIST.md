@@ -4,7 +4,9 @@ Siyot is a free app with an optional tip jar. No server, no Firebase, no AI.
 
 ## Before the first upload
 
-- [ ] Build and test on a phone: `.\gradlew.bat testDebugUnitTest installDebug`.
+- [ ] Build and test on a phone: `.\gradlew.bat testPlayDebugUnitTest installPlayDebug`.
+      Always ship the **play** flavor to Google Play. The github flavor's bank QR
+      code breaks Play's payments policy.
 - [ ] **Signing.** Create the upload keystore and a `keystore.properties` file
       (both are gitignored), and back the keystore up. Enrol in Play App Signing.
       ```
@@ -12,7 +14,7 @@ Siyot is a free app with an optional tip jar. No server, no Firebase, no AI.
       ```
       `keystore.properties` (repo root) holds four lines: `storeFile=app/release.jks`,
       `storePassword=...`, `keyAlias=siyot`, `keyPassword=...`.
-- [ ] Build the release bundle: `.\gradlew.bat bundleRelease`, and test the
+- [ ] Build the release bundle: `.\gradlew.bat bundlePlayRelease`, and test the
       *release* build on a phone (R8 shrinking can break things debug hides).
 
 ## Play Console

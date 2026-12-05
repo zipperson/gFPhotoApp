@@ -15,6 +15,20 @@
   <img alt="On-device only" src="https://img.shields.io/badge/privacy-on--device%20only-6B4F3A">
 </p>
 
+<p align="center">
+  <a href="https://github.com/zipperson/gFPhotoApp/releases/latest">
+    <img alt="Download the APK" src="https://img.shields.io/github/v/release/zipperson/gFPhotoApp?label=Download%20APK&style=for-the-badge&color=6B4F3A">
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/styles.jpeg" alt="Choosing a photo style: Aesthetic Full-Body, Low Angle, Centered, Classic Portrait, Waist-Up" width="30%">
+  &nbsp;
+  <img src="docs/screenshots/guided.jpeg" alt="Guided mode with the level, the rule-of-thirds grid and the hint explaining guide colours" width="30%">
+  &nbsp;
+  <img src="docs/screenshots/group.jpeg" alt="Group mode looking for faces, with zoom chips .6, 1x and 2x" width="30%">
+</p>
+
 ---
 
 Siyot watches the camera preview, finds the person (or group) in it, and shows
@@ -24,6 +38,21 @@ take the photo you actually wanted.
 
 Everything runs on the phone. There's no account, no ads, no analytics, and the
 camera feed never leaves the device.
+
+## Download
+
+Download an APK from the
+[latest release](https://github.com/zipperson/gFPhotoApp/releases/latest) and open
+it on your phone. Android will ask you to allow installs from your browser or file
+manager the first time.
+
+- **`Siyot-<version>-arm64.apk`**: almost every phone from the last several years. Start here.
+- **`Siyot-<version>-armv7.apk`**: older 32-bit phones, if the arm64 one says
+  "App not installed".
+- Requires Android 8.0 or newer and a camera.
+- The Google Play version, once it's out, is signed differently. To switch between
+  the two, uninstall one first. Your photos stay in your gallery either way.
+- In this version, tips are sent by bank transfer: the Support page shows a QR code.
 
 ## Features
 
@@ -51,7 +80,8 @@ camera feed never leaves the device.
 - In-app gallery of the photos you took with Siyot.
 
 **Free, with an optional tip jar**
-- Every feature is free. Tips go through Google Play Billing and unlock nothing.
+- Every feature is free, and tips unlock nothing. The GitHub version takes tips
+  by bank-transfer QR code, the Google Play version through Google Play Billing.
 
 ## How it works
 
@@ -87,7 +117,7 @@ to test.
 | Camera | CameraX 1.3 |
 | Vision | ML Kit Pose Detection, ML Kit Face Detection (on-device) |
 | Storage | MediaStore (photos), DataStore (settings) |
-| Payments | Google Play Billing 9 (tips only) |
+| Payments | Google Play Billing 9 (tips, Play flavor only) |
 | Build | Gradle 8.13, AGP 8.13, JDK 21 toolchain |
 | SDK | min 26 (Android 8.0), target and compile 36 |
 
@@ -100,17 +130,29 @@ git clone https://github.com/zipperson/gFPhotoApp.git
 cd gFPhotoApp
 
 # Run the unit tests
-./gradlew testDebugUnitTest
+./gradlew testGithubDebugUnitTest
 
 # Build and install a debug build on a connected phone
-./gradlew installDebug
+./gradlew installGithubDebug
 ```
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 A camera is required, so use a real phone rather than an emulator for anything
-beyond the UI. The tip jar only lists products when the app is installed from a
-Google Play testing track.
+beyond the UI.
+
+### Build flavors
+
+The two flavors differ only in how tips are paid:
+
+| Flavor | Ships to | Tips |
+|---|---|---|
+| `github` | APKs on GitHub Releases | Bank-transfer QR code (`app/src/github/res/drawable-nodpi/donate_qr.jpg`) |
+| `play` | Google Play | Google Play Billing. Products only load when installed from a Play testing track. |
+
+Google Play doesn't allow other payment methods in apps it distributes, which is
+why the QR code is only in the `github` flavor. That flavor doesn't include the
+billing library at all.
 
 ### Release builds
 
@@ -127,7 +169,11 @@ Both that file and the keystore are gitignored. Without them the release build i
 simply unsigned. Then:
 
 ```bash
-./gradlew bundleRelease
+# GitHub Releases: one APK per CPU type (arm64-v8a, armeabi-v7a)
+./gradlew assembleGithubRelease
+
+# Google Play: an app bundle
+./gradlew bundlePlayRelease
 ```
 
 ## Importing a `.cube` look
@@ -148,7 +194,8 @@ allowed to use.
 - Photos are saved to `Pictures/Siyot` on your phone. Nothing is copied anywhere else.
 - No account, sign-in, ads or analytics. The only permission is the camera, plus
   storage on Android 8 and 9.
-- Tips are processed by Google Play. Siyot never sees payment details.
+- Tips happen outside the app (your bank app, or Google Play). Siyot never sees
+  payment details.
 
 ## Status
 
@@ -157,5 +204,7 @@ Siyot is being prepared for its first Google Play release. See
 
 ## License
 
-No license has been chosen yet, so all rights are reserved for now. Please open an
-issue before reusing the code.
+Siyot is **source-available, not open source**. You're welcome to read the code,
+build it for yourself, and install the official APKs. Copying, modifying,
+redistributing or republishing it needs permission. See [LICENSE](LICENSE) for the
+details, and open an issue if you'd like to ask.

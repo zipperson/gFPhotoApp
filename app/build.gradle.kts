@@ -65,13 +65,30 @@ android {
         }
     }
 
+    // Two distributions of the same app, differing only in how tips work:
+    //  - play:   Google Play Billing tip jar (Play forbids other payment methods).
+    //            Ship with `bundlePlayRelease`.
+    //  - github: direct-download APK; tips by bank-transfer QR code, no billing
+    //            library. Ship with `assembleGithubRelease`.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+        }
+        create("github") {
+            dimension = "store"
+        }
+    }
+
     // Direct-download APKs (GitHub Releases): one per phone CPU type, so a download
     // doesn't carry ML Kit's native libraries four times over (~124 MB -> ~40 MB).
-    // Only for `assembleRelease`; debug builds stay universal (emulators work), and
-    // the Play bundle (`bundleRelease`) is split by Google Play itself.
+    // Only when assembling a release APK; debug builds stay universal (emulators
+    // work), and the Play bundle is split by Google Play itself.
     splits {
         abi {
-            isEnable = gradle.startParameter.taskNames.any { it.contains("assembleRelease", ignoreCase = true) }
+            isEnable = gradle.startParameter.taskNames.any {
+                it.contains("assemble", ignoreCase = true) && it.contains("Release", ignoreCase = true)
+            }
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = false
@@ -157,8 +174,9 @@ dependencies {
     // Image loading (gallery thumbnails)
     implementation(libs.coil.compose)
 
-    // Google Play Billing: the optional tip jar (one-time, consumable tips)
-    implementation(libs.play.billing.ktx)
+    // Google Play Billing: the optional tip jar (one-time, consumable tips).
+    // Play flavor only; the GitHub build uses a bank-transfer QR code instead.
+    "playImplementation"(libs.play.billing.ktx)
 
     // Unit testing
     testImplementation(libs.junit)
