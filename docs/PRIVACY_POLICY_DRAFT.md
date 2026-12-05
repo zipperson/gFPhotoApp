@@ -15,6 +15,8 @@ provided by [your name or company] ([contact email]).
 - Your photos are saved to your phone's Pictures/Siyot folder. We don't upload
   them or keep copies.
 - Your settings (style, mode, filters) are stored on your phone.
+- If you import a look (.cube file), Siyot only reads the file you pick and
+  keeps a copy inside the app's private storage. It's never uploaded.
 - Siyot has no account, no sign-in, no ads and no analytics.
 
 ## Tips
