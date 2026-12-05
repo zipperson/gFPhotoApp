@@ -147,11 +147,24 @@ enum class PhotoFilter(
 data class AppliedFilter(
     val filter: PhotoFilter = PhotoFilter.NONE,
     val intensity: Float = DEFAULT_INTENSITY,
+    /** An imported `.cube` look. When set it replaces [filter]. */
+    val custom: CustomLook? = null,
 ) {
-    val isActive: Boolean get() = filter.isActive && intensity > 0f
-    val matrix: FloatArray? get() = filter.matrix(intensity)
-    val vignette: Float get() = filter.vignette * intensity
-    val grain: Float get() = filter.grain * intensity
+    /** A look is chosen (built-in or imported), whatever the strength. */
+    val hasLook: Boolean get() = custom != null || filter.isActive
+
+    /** Something will actually change the picture. */
+    val isActive: Boolean get() = hasLook && intensity > 0f
+
+    /** Colour matrix for built-in looks; null for imported ones (they use [lut]). */
+    val matrix: FloatArray? get() = if (custom != null) null else filter.matrix(intensity)
+
+    /** The imported look's table, or null. */
+    val lut: CubeLut? get() = if (intensity > 0f) custom?.lut else null
+
+    // Imported looks carry no vignette or grain: the LUT is the whole look.
+    val vignette: Float get() = if (custom != null) 0f else filter.vignette * intensity
+    val grain: Float get() = if (custom != null) 0f else filter.grain * intensity
 
     companion object {
         /** Starts below full strength: a look should enhance a photo, not overwhelm it. */

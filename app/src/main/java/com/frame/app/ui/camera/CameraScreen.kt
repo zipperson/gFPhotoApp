@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.frame.app.ui.camera.hud.LandscapeRailWidth
+import com.frame.app.platform.prefs.OnboardingPreferences
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,6 +79,9 @@ import androidx.compose.ui.unit.dp
 import com.frame.app.platform.filter.applyPhotoFilter
 import com.frame.app.ui.camera.hud.FilterStrip
 import com.frame.app.viewmodel.FilterViewModel
+import com.frame.app.platform.filter.LutPreview
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.frame.app.viewmodel.OverlayViewModel
 import com.frame.app.viewmodel.OverlayViewModelFactory
 import com.frame.app.viewmodel.StyleViewModel
@@ -200,12 +204,26 @@ fun CameraScreen(
     var showMoreSheet by remember { mutableStateOf(false) }
 
     var showLegend by remember { mutableStateOf(false) }
+
+    // One-time guide-colours hint. Treated as seen until the flag loads, so it
+    // never flashes up for someone who already dismissed it.
+    val onboarding = remember { OnboardingPreferences(context.applicationContext) }
+    val guideHintSeen by onboarding.guideHintSeen.collectAsStateWithLifecycle(initialValue = true)
     var focusTap by remember { mutableStateOf<FocusTap?>(null) }
 
     // Colour look: applied to the live preview and baked into saved photos.
     // Held in a ViewModel so it survives a trip to the gallery.
-    val filterViewModel: FilterViewModel = viewModel()
+    val filterViewModel: FilterViewModel = viewModel(
+        factory = FilterViewModel.Factory(context.applicationContext),
+    )
     val filter by filterViewModel.applied.collectAsStateWithLifecycle()
+    val customLooks by filterViewModel.looks.collectAsStateWithLifecycle()
+    val filterMessage by filterViewModel.message.collectAsStateWithLifecycle()
+    // Imported looks come from a .cube file the user picks. Many file managers
+    // don't know a type for .cube, so accept any file and check it on import.
+    val importLook = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { filterViewModel.importLook(it) }
+    }
     var showFilters by remember { mutableStateOf(false) }
 
     // Selected photography style; drives the composition engine.
@@ -343,7 +361,13 @@ fun CameraScreen(
             feedback = null
         }
     }
-    // The capture flash is a brief white overlay.
+    // Import results ("Added ...", errors) use the same short message pill.
+    LaunchedEffect(filterMessage) {
+        filterMessage?.let {
+            feedback = it
+            filterViewModel.messageShown()
+        }
+    }    // The capture flash is a brief white overlay.
     LaunchedEffect(showFlash) {
         if (showFlash) {
             kotlinx.coroutines.delay(90)
@@ -452,8 +476,33 @@ fun CameraScreen(
         ) {
             FilterStrip(
                 applied = filter,
+                customLooks = customLooks,
                 onSelect = { filterViewModel.setFilter(it) },
+                onSelectCustom = { filterViewModel.setCustom(it) },
+                onImport = { importLook.launch(arrayOf("*/*")) },
+                onRemoveCustom = { filterViewModel.removeLook(it) },
                 onIntensityChange = { filterViewModel.setIntensity(it) },
+                customPreviewSupported = LutPreview.isSupported,
+            )
+        }
+
+        // First visit only: what the guide colours mean.
+        AnimatedVisibility(
+            visible = !guideHintSeen && !showFilters,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(top = Spacing.xxl + Spacing.sm, end = if (landscape) LandscapeRailWidth else 0.dp)
+                .padding(horizontal = Spacing.md),
+        ) {
+            GuideHintCard(
+                onLearnMore = {
+                    showLegend = true
+                    scope.launch { onboarding.markGuideHintSeen() }
+                },
+                onDismiss = { scope.launch { onboarding.markGuideHintSeen() } },
             )
         }
 

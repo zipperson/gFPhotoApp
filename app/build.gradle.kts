@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.kapt)
 }
 
 // Reads `name=value` from a simple properties file, or null. Hand-parsed because
@@ -136,11 +135,6 @@ dependencies {
     // ML Kit Face Detection (group mode: finds every face in the frame)
     implementation(libs.mlkit.face.detection)
 
-    // Room (scaffold only in Phase 1)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    kapt(libs.androidx.room.compiler)
-
     // DataStore (overlay/mode preferences)
     implementation(libs.androidx.datastore.preferences)
 
@@ -170,5 +164,4 @@ dependencies {
         exclude(group = "org.junit.jupiter")
         exclude(group = "org.junit.platform")
     }
-    androidTestImplementation(libs.androidx.room.testing)
 }

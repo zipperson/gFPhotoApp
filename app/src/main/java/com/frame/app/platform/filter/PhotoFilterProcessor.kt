@@ -17,6 +17,7 @@ import android.graphics.Shader
 import kotlin.math.hypot
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.view.View
 import com.frame.app.domain.model.AppliedFilter
 import java.io.ByteArrayOutputStream
@@ -30,6 +31,14 @@ fun AppliedFilter.toColorMatrix(): ColorMatrix? = matrix?.let { ColorMatrix(it) 
  * composited, so it costs the CPU nothing. Original (or zero strength) removes the layer.
  */
 fun View.applyPhotoFilter(filter: AppliedFilter) {
+    val custom = filter.custom
+    if (filter.lut != null && custom != null && LutPreview.isSupported) {
+        // Imported look: AGSL render effect (API 33+), no colour-matrix layer.
+        setLayerType(View.LAYER_TYPE_NONE, null)
+        setRenderEffect(LutPreview.effectFor(custom, filter.intensity))
+        return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRenderEffect(null)
     val colorMatrix = filter.toColorMatrix()
     if (colorMatrix == null) {
         setLayerType(View.LAYER_TYPE_NONE, null)
@@ -58,7 +67,10 @@ class PhotoFilterProcessor(private val context: Context) {
 
     /** @return true if the filter was applied and saved; false leaves the original. */
     fun apply(uri: Uri, filter: AppliedFilter): Boolean {
-        val colorMatrix = filter.toColorMatrix() ?: return true
+        if (!filter.isActive) return true
+        val colorMatrix = filter.toColorMatrix()
+        val lut = filter.lut
+        if (colorMatrix == null && lut == null) return true
         val resolver = context.contentResolver
 
         return runCatching {
@@ -86,9 +98,21 @@ class PhotoFilterProcessor(private val context: Context) {
 
             // 3. Filter in place, then encode to memory.
             val encoded = try {
-                val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(colorMatrix) }
                 val canvas = Canvas(bitmap)
-                canvas.drawBitmap(bitmap, 0f, 0f, paint)
+                if (colorMatrix != null) {
+                    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(colorMatrix) }
+                    canvas.drawBitmap(bitmap, 0f, 0f, paint)
+                }
+                if (lut != null) {
+                    // One row at a time keeps the extra memory to a single line of pixels.
+                    val width = bitmap.width
+                    val row = IntArray(width)
+                    for (y in 0 until bitmap.height) {
+                        bitmap.getPixels(row, 0, width, 0, y, width, 1)
+                        lut.applyRow(row, filter.intensity)
+                        bitmap.setPixels(row, 0, width, 0, y, width, 1)
+                    }
+                }
                 drawVignette(canvas, bitmap.width, bitmap.height, filter.vignette)
                 drawGrain(canvas, bitmap.width, bitmap.height, filter.grain)
                 ByteArrayOutputStream().also {
