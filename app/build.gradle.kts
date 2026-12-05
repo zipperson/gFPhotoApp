@@ -65,6 +65,19 @@ android {
         }
     }
 
+    // Direct-download APKs (GitHub Releases): one per phone CPU type, so a download
+    // doesn't carry ML Kit's native libraries four times over (~124 MB -> ~40 MB).
+    // Only for `assembleRelease`; debug builds stay universal (emulators work), and
+    // the Play bundle (`bundleRelease`) is split by Google Play itself.
+    splits {
+        abi {
+            isEnable = gradle.startParameter.taskNames.any { it.contains("assembleRelease", ignoreCase = true) }
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -1,0 +1,29 @@
+Siyot
+Copyright (c) 2026 Siyot. All rights reserved.
+
+This repository is published so people can read the source code and install the
+app. It is NOT open source.
+
+You MAY:
+  - view and read the source code in this repository;
+  - download the official APK files published on this repository's Releases page
+    and install them on your own devices for personal use;
+  - clone this repository and build it, unmodified, for your own personal use;
+  - link to this repository.
+
+You may NOT, without prior written permission from the copyright holder:
+  - copy, modify, merge or adapt the source code, in whole or in part;
+  - distribute, sublicense or sell the source code, the app, or any build of it
+    (including modified builds and re-uploaded copies of the official APKs);
+  - publish the app, or an app derived from this code, on any app store;
+  - use the name "Siyot", its logo or its icons for any other product.
+
+Third-party libraries used by the app remain under their own licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE USE OF THE SOFTWARE.
+
+For permission requests, open an issue on this repository.

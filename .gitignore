@@ -18,3 +18,6 @@ keystore.properties
 
 # Third-party LUTs for personal testing: licensed, not ours to redistribute
 /docs/*.cube
+
+# Release APKs staged for upload to GitHub Releases
+/dist
