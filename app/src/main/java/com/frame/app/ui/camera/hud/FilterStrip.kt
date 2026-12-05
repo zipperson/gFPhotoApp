@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.frame.app.domain.model.AppliedFilter
 import com.frame.app.domain.model.CustomLook
 import com.frame.app.domain.model.PhotoFilter
@@ -114,12 +115,15 @@ fun FilterStrip(
         }
 
         applied.custom?.let { look ->
-            CustomLookRow(
-                look = look,
-                showPreviewNote = !customPreviewSupported,
-                onRemove = { onRemoveCustom(look) },
-                modifier = Modifier.padding(horizontal = Spacing.md),
-            )
+            // Siyot's own looks can't be removed; their row only carries the preview note.
+            if (!look.builtIn || !customPreviewSupported) {
+                CustomLookRow(
+                    look = look,
+                    showPreviewNote = !customPreviewSupported,
+                    onRemove = if (look.builtIn) null else ({ onRemoveCustom(look) }),
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+            }
         }
     }
 }
@@ -141,19 +145,20 @@ private fun LookChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** For an imported look: an optional preview note, and a remove action. */
+/** For a LUT look: an optional preview note, and (imported looks only) a remove action. */
 @Composable
 private fun CustomLookRow(
     look: CustomLook,
     showPreviewNote: Boolean,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = Sizes.touchTarget)
             .background(Glass.Surface, RoundedCornerShape(Spacing.lg))
-            .padding(start = Spacing.md),
+            .padding(start = Spacing.md, end = if (onRemove == null) Spacing.md else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -168,7 +173,7 @@ private fun CustomLookRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Box(
+        if (onRemove != null) Box(
             modifier = Modifier
                 .defaultMinSize(minWidth = Sizes.touchTarget, minHeight = Sizes.touchTarget)
                 .clickable(role = Role.Button, onClickLabel = "Remove ${look.name}", onClick = onRemove)

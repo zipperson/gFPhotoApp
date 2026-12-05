@@ -153,12 +153,22 @@ class CubeLut(
 }
 
 /**
- * A look the user imported from a `.cube` file.
+ * A LUT look: one the user imported from a `.cube` file, or one of Siyot's
+ * own ([SignatureLooks], [builtIn] = true, which can't be removed).
  *
  * @property id stable id (the stored file's name), used for selection and deletion
  * @property name what the chip shows: the file's TITLE, or its file name
+ * @property vignette corner darkening at full strength, 0..1 (imported looks: 0)
+ * @property grain noise strength at full strength, 0..1 (imported looks: 0)
  */
-class CustomLook(val id: String, val name: String, val lut: CubeLut) {
+class CustomLook(
+    val id: String,
+    val name: String,
+    val lut: CubeLut,
+    val builtIn: Boolean = false,
+    val vignette: Float = 0f,
+    val grain: Float = 0f,
+) {
     override fun equals(other: Any?) = other is CustomLook && other.id == id
     override fun hashCode() = id.hashCode()
     override fun toString() = "CustomLook($id, $name)"

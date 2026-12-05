@@ -8,8 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.frame.app.domain.model.AppliedFilter
 import com.frame.app.domain.model.CustomLook
 import com.frame.app.domain.model.PhotoFilter
+import com.frame.app.domain.model.SignatureLooks
 import com.frame.app.platform.filter.CustomLookStore
 import com.frame.app.platform.filter.ImportResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,7 +41,11 @@ class FilterViewModel(private val store: CustomLookStore) : ViewModel() {
     val message: StateFlow<String?> = _message.asStateFlow()
 
     init {
-        viewModelScope.launch { _looks.value = store.loadAll() }
+        viewModelScope.launch {
+            // Siyot's own looks first, then the user's imports.
+            val signature = withContext(Dispatchers.Default) { SignatureLooks.build() }
+            _looks.value = signature + store.loadAll()
+        }
     }
 
     fun setFilter(filter: PhotoFilter) {
@@ -68,6 +75,7 @@ class FilterViewModel(private val store: CustomLookStore) : ViewModel() {
     }
 
     fun removeLook(look: CustomLook) {
+        if (look.builtIn) return
         viewModelScope.launch {
             store.delete(look)
             _looks.update { list -> list.filterNot { it == look } }

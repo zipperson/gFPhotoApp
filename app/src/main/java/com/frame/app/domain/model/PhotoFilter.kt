@@ -162,9 +162,9 @@ data class AppliedFilter(
     /** The imported look's table, or null. */
     val lut: CubeLut? get() = if (intensity > 0f) custom?.lut else null
 
-    // Imported looks carry no vignette or grain: the LUT is the whole look.
-    val vignette: Float get() = if (custom != null) 0f else filter.vignette * intensity
-    val grain: Float get() = if (custom != null) 0f else filter.grain * intensity
+    // LUT looks carry their own (imported ones: none, the LUT is the whole look).
+    val vignette: Float get() = (custom?.vignette ?: filter.vignette) * intensity
+    val grain: Float get() = (custom?.grain ?: filter.grain) * intensity
 
     companion object {
         /** Starts below full strength: a look should enhance a photo, not overwhelm it. */
