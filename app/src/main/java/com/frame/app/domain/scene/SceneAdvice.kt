@@ -42,9 +42,20 @@ data class SuggestedTarget(
  * hybrid contract — the app works without this, and says so clearly).
  */
 sealed interface SceneAnalysisResult {
-    data class Success(val advice: SceneAdvice) : SceneAnalysisResult
+    /** @property balance the user's credits after this request, when the server says */
+    data class Success(
+        val advice: SceneAdvice,
+        val balance: com.frame.app.domain.credits.CreditBalance? = null,
+    ) : SceneAnalysisResult
+
     data class Error(val message: String) : SceneAnalysisResult
     data object Offline : SceneAnalysisResult
+
+    /** No credits left. The UI offers the plans. */
+    data object OutOfCredits : SceneAnalysisResult
+
+    /** AI isn't reachable in this build or session (no backend set up, sign-in failed). */
+    data class Unavailable(val message: String) : SceneAnalysisResult
 }
 
 /**
@@ -67,4 +78,9 @@ data class SceneContext(
      * follow the chosen look rather than generic portraiture.
      */
     val styleBrief: String = "",
+    /**
+     * Set in Group mode: how many faces the camera sees right now (0 if none
+     * yet). Null means a normal single-person shot.
+     */
+    val groupSize: Int? = null,
 )

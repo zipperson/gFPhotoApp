@@ -2,6 +2,7 @@ package com.frame.app.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.frame.app.domain.credits.CreditBalance
 import com.frame.app.domain.scene.SceneAdvice
 import com.frame.app.domain.scene.SceneAnalysisResult
 import com.frame.app.domain.scene.SceneAnalyzer
@@ -39,11 +40,18 @@ sealed interface SceneAdviceUiState {
  * @param analyzer      the (provider-agnostic) scene analyzer
  * @param captureFrame  suspending frame grab returning JPEG bytes (null on fail)
  * @param isOnline      connectivity check; when false we short-circuit to Offline
+ * @param mayHaveCredits false only when the user is known to be out of credits;
+ *                      we then short-circuit to OutOfCredits without capturing
+ * @param onBalance     receives the server's balance after a successful request
  */
 class SceneAdviceViewModel(
     private val analyzer: SceneAnalyzer,
     private var captureFrame: suspend () -> ByteArray?,
     private val isOnline: () -> Boolean,
+    /** False only when the user is known to have no credits; checked first. */
+    private val mayHaveCredits: () -> Boolean = { true },
+    /** Called with the server's balance after each successful request. */
+    private val onBalance: (CreditBalance) -> Unit = {},
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<SceneAdviceUiState>(SceneAdviceUiState.Idle)
@@ -70,6 +78,13 @@ class SceneAdviceViewModel(
 
         inFlight?.cancel()
         inFlight = viewModelScope.launch {
+            // No credits: say so straight away. It's the more useful message, and
+            // it avoids grabbing a frame we couldn't send anyway.
+            if (!mayHaveCredits()) {
+                _state.value = SceneAdviceUiState.Ready(SceneAnalysisResult.OutOfCredits)
+                return@launch
+            }
+
             _state.value = SceneAdviceUiState.Loading
 
             if (!isOnline()) {
@@ -88,6 +103,7 @@ class SceneAdviceViewModel(
             val result = analyzer.analyze(bytes, context)
             if (result is SceneAnalysisResult.Success) {
                 _activeAdvice.value = result.advice
+                result.balance?.let(onBalance)
             }
             _state.value = SceneAdviceUiState.Ready(result)
         }

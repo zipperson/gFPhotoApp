@@ -143,7 +143,8 @@ class DefaultCompositionEngine(
     }
 
     private fun evaluateTilt(tilt: TiltState): AspectCheck? {
-        if (!tilt.isAvailable) return null
+        // Roll means nothing when the phone lies flat (top-down); skip the check.
+        if (!tilt.isAvailable || tilt.isFlat) return null
         val level = abs(tilt.rollDegrees) <= thresholds.levelToleranceDegrees
         return AspectCheck(
             aspect = CompositionAspect.CAMERA_TILT,

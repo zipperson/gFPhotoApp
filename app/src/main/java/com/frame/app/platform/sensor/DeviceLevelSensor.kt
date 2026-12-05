@@ -38,6 +38,13 @@ class DeviceLevelSensor(
         sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)
             ?: sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
+    /**
+     * Which way the screen is turned (`Surface.ROTATION_*`). Set by the UI so the
+     * level reads correctly in landscape. Read on every sample.
+     */
+    @Volatile
+    var displayRotation: Int = 0
+
     override val tilt: Flow<TiltState> = callbackFlow {
         val activeSensor = sensor
         if (activeSensor == null) {
@@ -69,7 +76,7 @@ class DeviceLevelSensor(
                 } else {
                     Triple(event.values[0], event.values[1], event.values[2])
                 }
-                trySend(TiltMath.toTiltState(x, y, z))
+                trySend(TiltMath.toTiltState(x, y, z, displayRotation))
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

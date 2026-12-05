@@ -57,6 +57,36 @@ class SceneAdviceViewModelTest {
     }
 
     @Test
+    fun noCredits_shortCircuitsToOutOfCredits_withoutCapturingOrAnalyzing() = runTest(dispatcher) {
+        var captured = false
+        val vm = SceneAdviceViewModel(
+            analyzer = FakeSceneAnalyzer(),
+            captureFrame = { captured = true; ByteArray(4) },
+            isOnline = { true },
+            mayHaveCredits = { false },
+        )
+        vm.requestAdvice(context)
+        advanceUntilIdle()
+        val result = (vm.state.value as SceneAdviceUiState.Ready).result
+        assertTrue(result is SceneAnalysisResult.OutOfCredits)
+        assertTrue("should not capture without credits", !captured)
+        assertTrue(vm.activeAdvice.value == null)
+    }
+
+    @Test
+    fun noCredits_isReportedEvenWhenOffline() = runTest(dispatcher) {
+        val vm = SceneAdviceViewModel(
+            analyzer = FakeSceneAnalyzer(),
+            captureFrame = { ByteArray(4) },
+            isOnline = { false },
+            mayHaveCredits = { false },
+        )
+        vm.requestAdvice(context)
+        advanceUntilIdle()
+        assertTrue((vm.state.value as SceneAdviceUiState.Ready).result is SceneAnalysisResult.OutOfCredits)
+    }
+
+    @Test
     fun captureFails_emitsError() = runTest(dispatcher) {
         val vm = SceneAdviceViewModel(
             analyzer = FakeSceneAnalyzer(),

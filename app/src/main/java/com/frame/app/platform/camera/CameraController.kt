@@ -1,6 +1,6 @@
 package com.frame.app.platform.camera
 
-import com.frame.app.domain.model.PhotoFilter
+import com.frame.app.domain.model.AppliedFilter
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -33,6 +33,16 @@ interface CameraController {
     fun setLinearZoom(value: Float)
 
     /**
+     * Zoom to [effective], measured against the main camera (0.5 = twice as
+     * wide, 2 = twice as close). Switches between the ultra-wide and main
+     * cameras as needed, on phones where they are separate.
+     */
+    fun zoomTo(effective: Float)
+
+    /** Tells the camera which way the screen is turned (a `Surface.ROTATION_*`). */
+    fun setDisplayRotation(rotation: Int)
+
+    /**
      * Trigger tap-to-focus/metering at a normalized preview coordinate.
      * (0f,0f) = top-left, (1f,1f) = bottom-right.
      */
@@ -42,10 +52,10 @@ interface CameraController {
     fun setExposureIndex(index: Int)
 
     /**
-     * Capture a still photo; result delivered via [onResult]. A non-[PhotoFilter.NONE]
+     * Capture a still photo; result delivered via [onResult]. An active
      * [filter] is baked into the saved file before the result is reported.
      */
-    fun capturePhoto(filter: PhotoFilter = PhotoFilter.NONE, onResult: (CaptureResult) -> Unit)
+    fun capturePhoto(filter: AppliedFilter = AppliedFilter(), onResult: (CaptureResult) -> Unit)
 }
 
 enum class CameraLens { FRONT, BACK }

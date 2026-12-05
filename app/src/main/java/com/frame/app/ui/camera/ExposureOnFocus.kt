@@ -42,7 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
@@ -165,7 +165,7 @@ fun ExposureOnFocus(
                     Text(
                         text = if (index > 0) "+$index" else "$index",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (index != 0) FrameYellow else Color.White,
+                        color = if (index != 0) FrameAccent else Color.White,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .offset(y = -Spacing.lg),
@@ -182,7 +182,7 @@ fun ExposureOnFocus(
                         val zero = fractionForExposureIndex(0, minIndex, maxIndex)
                         val yZero = top + (bottom - top) * zero
                         val yThumb = top + (bottom - top) * fraction
-                        drawLine(FrameYellow, Offset(cx, yZero), Offset(cx, yThumb), 3.dp.toPx())
+                        drawLine(FrameAccent, Offset(cx, yZero), Offset(cx, yThumb), 3.dp.toPx())
                     }
                     // Thumb top edge: its centre travels the track, inset by half its size.
                     val thumbY = ((h - with(density) { ThumbSize.roundToPx() }) * fraction).roundToInt()
@@ -195,7 +195,7 @@ fun ExposureOnFocus(
                         Icon(
                             imageVector = Icons.Filled.WbSunny,
                             contentDescription = null,
-                            tint = FrameYellow,
+                            tint = FrameAccent,
                             modifier = Modifier.size(Sizes.icon),
                         )
                     }

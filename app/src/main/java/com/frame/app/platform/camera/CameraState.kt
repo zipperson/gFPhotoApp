@@ -21,7 +21,20 @@ data class CameraState(
     val lastFocusResult: FocusResult = FocusResult.NONE,
     /** Non-null when the camera failed to bind/operate. */
     val error: String? = null,
+    /** The ".5  1x  2x" chips for the current lens (empty until bound). */
+    val zoomPresets: List<ZoomPreset> = emptyList(),
+    /** True while the separate ultra-wide camera is the one in use. */
+    val onWideLens: Boolean = false,
+    /** How much wider the separate ultra-wide is than the main camera (e.g. 0.5). */
+    val wideLensRatio: Float? = null,
 ) {
+    /**
+     * Zoom relative to the main camera, which is what the chips show. On the
+     * separate ultra-wide, its own 1x is [wideLensRatio] of the main camera.
+     */
+    val effectiveZoom: Float
+        get() = if (onWideLens && wideLensRatio != null) zoomRatio * wideLensRatio else zoomRatio
+
     val supportsZoom: Boolean get() = maxZoomRatio > minZoomRatio
     val supportsExposure: Boolean get() = maxExposureIndex > minExposureIndex
 }

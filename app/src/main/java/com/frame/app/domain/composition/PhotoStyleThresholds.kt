@@ -11,4 +11,8 @@ fun PhotoStyle.toThresholds(): CompositionThresholds = when (this) {
     PhotoStyle.LOW_ANGLE -> CompositionThresholds.LOW_ANGLE
     PhotoStyle.CENTERED_SYMMETRICAL -> CompositionThresholds.CENTERED_SYMMETRICAL
     PhotoStyle.CLASSIC_PORTRAIT -> CompositionThresholds.CLASSIC_PORTRAIT
+    PhotoStyle.WAIST_UP -> CompositionThresholds.WAIST_UP
+    PhotoStyle.CLOSE_UP -> CompositionThresholds.CLOSE_UP
+    PhotoStyle.SCENIC_WIDE -> CompositionThresholds.SCENIC_WIDE
+    PhotoStyle.TOP_DOWN -> CompositionThresholds.TOP_DOWN
 }

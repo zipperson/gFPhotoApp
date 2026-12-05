@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frame.app.domain.model.CameraMode
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 
@@ -133,7 +133,7 @@ private fun ModeTab(
                     alpha = dot
                 }
                 .clip(CircleShape)
-                .background(FrameYellow),
+                .background(FrameAccent),
         )
     }
 }

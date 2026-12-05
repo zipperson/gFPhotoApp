@@ -17,6 +17,16 @@ data class TiltState(
     val pitchDegrees: Float,
     val isAvailable: Boolean,
 ) {
+    /**
+     * True when the phone lies nearly flat, camera pointing at the ground (a
+     * top-down shot). Roll means nothing there, because "which way is up on the
+     * screen" is undefined, so the horizon line gives way to a flat-level bubble.
+     */
+    val isFlat: Boolean get() = isAvailable && pitchDegrees >= FLAT_PITCH_DEGREES
+
+    /** How far from perfectly flat (face-up) the phone is, in degrees. */
+    val flatDeviationDegrees: Float get() = abs(90f - pitchDegrees)
+
     /** True when roll is within [toleranceDegrees] of level. */
     fun isLevel(toleranceDegrees: Float = DEFAULT_LEVEL_TOLERANCE): Boolean =
         isAvailable && abs(rollDegrees) <= toleranceDegrees
@@ -25,6 +35,9 @@ data class TiltState(
         // Handheld hands rarely hold within 1.5 degrees; 3 degrees reads as
         // "straight" without being unreachable while composing.
         const val DEFAULT_LEVEL_TOLERANCE = 3.0f
+
+        /** Pitch from which the phone counts as "lying flat" (90 = perfectly flat). */
+        const val FLAT_PITCH_DEGREES = 60f
 
         val UNAVAILABLE = TiltState(
             rollDegrees = 0f,

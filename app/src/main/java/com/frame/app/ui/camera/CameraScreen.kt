@@ -1,5 +1,6 @@
 package com.frame.app.ui.camera
 
+import com.frame.app.ui.theme.SystemBarIcons
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import android.content.res.Configuration
+import android.view.Surface
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,11 +64,15 @@ import com.frame.app.ui.components.GlassPill
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 import com.frame.app.domain.composition.GroupCompositionEngine
+import com.frame.app.domain.composition.TopDownCompositionEngine
+import com.frame.app.domain.model.PhotoStyle
 import com.frame.app.domain.model.CompositionRating
 import com.frame.app.domain.service.CompositionEngine
 import com.frame.app.platform.camera.ModeSwitchingAnalyzer
 import com.frame.app.platform.face.MlKitFaceGroupDetector
 import com.frame.app.domain.model.CameraMode
+import androidx.compose.ui.unit.dp
+import com.frame.app.viewmodel.PlansViewModel
 import com.frame.app.platform.filter.applyPhotoFilter
 import com.frame.app.ui.camera.hud.FilterStrip
 import com.frame.app.viewmodel.FilterViewModel
@@ -93,6 +102,8 @@ fun CameraScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Light bar icons over the dark viewfinder.
+    SystemBarIcons(darkIcons = false)
 
     // ML Kit pose detection feeding the ImageAnalysis use case. Its analyzer
     // runs per frame; detected subjects flow out via `results` into the overlay.
@@ -170,15 +181,35 @@ fun CameraScreen(
 
     // Device level/tilt sensor.
     val levelSensor = remember { DeviceLevelSensor(context.applicationContext) }
+
+    // Portrait and landscape both work. The camera, the level and the composition
+    // rules all follow the screen's rotation.
+    val configuration = LocalConfiguration.current
+    val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val displayRotation = LocalView.current.display?.rotation ?: Surface.ROTATION_0
+    LaunchedEffect(displayRotation) {
+        levelSensor.displayRotation = displayRotation
+        controller.setDisplayRotation(displayRotation)
+    }
     val tilt by levelSensor.tilt.collectAsStateWithLifecycle(initialValue = TiltState.UNAVAILABLE)
 
     var showMoreSheet by remember { mutableStateOf(false) }
+
+    // AI credits and the plans sheet. Held in a ViewModel so a purchase that is
+    // still being verified survives leaving the screen.
+    val plansViewModel: PlansViewModel = viewModel(
+        factory = PlansViewModel.Factory(context.applicationContext),
+    )
+    val plansState by plansViewModel.state.collectAsStateWithLifecycle()
+    val creditBalance by plansViewModel.balance.collectAsStateWithLifecycle()
+    var showPlans by remember { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
     var focusTap by remember { mutableStateOf<FocusTap?>(null) }
 
     // Colour look: applied to the live preview and baked into saved photos.
     // Held in a ViewModel so it survives a trip to the gallery.
     val filterViewModel: FilterViewModel = viewModel()
-    val filter by filterViewModel.filter.collectAsStateWithLifecycle()
+    val filter by filterViewModel.applied.collectAsStateWithLifecycle()
     var showFilters by remember { mutableStateOf(false) }
 
     // Selected photography style; drives the composition engine.
@@ -206,20 +237,24 @@ fun CameraScreen(
 
     // Composition engine, tuned to the selected style. Recreated when the style
     // changes so advice/scoring tracks the chosen look. Pure + cheap.
+    val topDown = !groupMode && stylePrefs.style == PhotoStyle.TOP_DOWN
     val compositionEngine: CompositionEngine = remember(stylePrefs.style, groupMode) {
-        if (groupMode) GroupCompositionEngine()
-        else DefaultCompositionEngine(stylePrefs.style.toThresholds())
+        when {
+            groupMode -> GroupCompositionEngine()
+            stylePrefs.style == PhotoStyle.TOP_DOWN -> TopDownCompositionEngine()
+            else -> DefaultCompositionEngine(stylePrefs.style.toThresholds())
+        }
     }
     // Evaluate the current (smoothed) subject + tilt. Portrait preview ~ 9:16.
     val composition = compositionEngine.evaluate(
         subject = subject,
         tilt = tilt,
-        frameAspectRatio = PREVIEW_ASPECT_RATIO,
+        frameAspectRatio = if (landscape) 1f / PREVIEW_ASPECT_RATIO else PREVIEW_ASPECT_RATIO,
     )
 
     // Target placement guidance: where the subject should sit for this style.
     // (Groups have no single ideal zone, so group mode shows no target.)
-    val target = if (subject.hasSubject && !groupMode) {
+    val target = if (subject.hasSubject && !groupMode && !topDown) {
         val thresholds = stylePrefs.style.toThresholds()
         val rect = CompositionTarget.idealRectFor(thresholds, subject)
         TargetSpec(
@@ -335,7 +370,9 @@ fun CameraScreen(
     val shotReady = overlaySpec.target?.aligned == true ||
         overlaySpec.aiTarget?.aligned == true ||
         // Group mode has no target zone; a good group read is "ready".
-        (groupMode && groupCount > 0 && composition.overall == CompositionRating.GOOD)
+        (groupMode && groupCount > 0 && composition.overall == CompositionRating.GOOD) ||
+        // Top-down has no target zone either; "flat enough" is the ready state.
+        (topDown && composition.overall == CompositionRating.GOOD)
     var wasShotReady by remember { mutableStateOf(false) }
     LaunchedEffect(shotReady) {
         if (shotReady && !wasShotReady) {
@@ -392,7 +429,8 @@ fun CameraScreen(
         CameraGestureOverlay(
             focusResult = cameraState.lastFocusResult,
             onZoomBy = { scaleFactor ->
-                controller.setZoomRatio(cameraState.zoomRatio * scaleFactor)
+                // Measured against the main camera, so a pinch can cross into the ultra-wide.
+                controller.zoomTo(cameraState.effectiveZoom * scaleFactor)
             },
             onFocus = { nx, ny -> controller.focusAt(nx, ny) },
             onTapAt = { pos -> focusTap = FocusTap(pos, System.nanoTime()) },
@@ -461,27 +499,9 @@ fun CameraScreen(
                 .padding(top = Spacing.xxl + Spacing.sm),
         ) {
             FilterStrip(
-                selected = filter,
+                applied = filter,
                 onSelect = { filterViewModel.setFilter(it) },
-            )
-        }
-
-        // Zoom readout, shown only when zoomed past the minimum. Sits just
-        // below the top bar.
-        if (cameraState.zoomRatio > cameraState.minZoomRatio + 0.05f) {
-            ZoomIndicator(
-                zoomRatio = cameraState.zoomRatio,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    // Drops below the filter chips while they're open.
-                    .padding(
-                        top = if (showFilters) {
-                            Spacing.xxl + Spacing.sm + Sizes.touchTarget + Spacing.xs
-                        } else {
-                            Spacing.xxl + Spacing.lg
-                        },
-                    ),
+                onIntensityChange = { filterViewModel.setIntensity(it) },
             )
         }
 
@@ -498,12 +518,24 @@ fun CameraScreen(
                     sceneAdviceViewModel.reopen()
                 } else {
                     sceneAdviceViewModel.requestAdvice(
-                        SceneContext(
-                            styleName = stylePrefs.style.displayName,
-                            styleTagline = stylePrefs.style.tagline,
-                            ruleSummary = composition.toRuleSummary(),
-                            styleBrief = stylePrefs.style.toBrief(),
-                        )
+                        if (groupMode) {
+                            // Group mode ignores the style: coach the whole group.
+                            SceneContext(
+                                styleName = "Group photo",
+                                styleTagline = "everyone in frame, centered, with room above",
+                                ruleSummary = composition.toRuleSummary(),
+                                styleBrief = "Fit every person comfortably in the frame, " +
+                                    "centered, with some space above the heads.",
+                                groupSize = groupCount,
+                            )
+                        } else {
+                            SceneContext(
+                                styleName = stylePrefs.style.displayName,
+                                styleTagline = stylePrefs.style.tagline,
+                                ruleSummary = composition.toRuleSummary(),
+                                styleBrief = stylePrefs.style.toBrief(),
+                            )
+                        }
                     )
                 }
             },
@@ -520,7 +552,11 @@ fun CameraScreen(
             countingDown = countdown != null,
             shotReady = shotReady,
             groupCount = groupCount,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            zoomPresets = cameraState.zoomPresets,
+            zoom = cameraState.effectiveZoom,
+            onZoomPreset = { controller.zoomTo(it) },
+            landscape = landscape,
+            modifier = if (landscape) Modifier.fillMaxSize() else Modifier.align(Alignment.BottomCenter),
         )
 
         // Big centered countdown numeral while the self-timer runs.
@@ -550,6 +586,9 @@ fun CameraScreen(
             hasFlashUnit = cameraState.hasFlashUnit,
             torchEnabled = cameraState.torchEnabled,
             onTorchChange = { controller.setTorch(it) },
+            creditsLabel = creditBalance?.let { "${it.total} credits left" },
+            onOpenPlans = { showPlans = true },
+            onOpenLegend = { showLegend = true },
             onDismiss = { showMoreSheet = false },
         )
     }
@@ -559,7 +598,34 @@ fun CameraScreen(
         state = sceneAdviceState,
         onDismiss = { sceneAdviceViewModel.dismiss() },
         onClear = { sceneAdviceViewModel.clearAdvice() },
+        onOpenPlans = {
+            sceneAdviceViewModel.dismiss()
+            showPlans = true
+        },
     )
+
+    if (showLegend) GuideLegendSheet(onDismiss = { showLegend = false })
+
+    if (showPlans) {
+        val activity = context as? android.app.Activity
+        PlansSheet(
+            balance = creditBalance,
+            offers = plansState.offers,
+            loading = plansState.loading,
+            busy = plansState.busy,
+            onSubscribe = { offer -> activity?.let { plansViewModel.purchase(it, offer) } },
+            onRetry = { plansViewModel.refresh() },
+            onDismiss = { showPlans = false },
+        )
+    }
+
+    // Purchase results ("You're all set", errors) use the same short message pill.
+    LaunchedEffect(plansState.message) {
+        plansState.message?.let {
+            feedback = it
+            plansViewModel.messageShown()
+        }
+    }
 }
 
 /** Portrait preview aspect ratio (width / height), ~9:16, used for composition

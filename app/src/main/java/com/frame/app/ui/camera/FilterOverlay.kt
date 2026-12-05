@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
-import com.frame.app.domain.model.PhotoFilter
+import com.frame.app.domain.model.AppliedFilter
 import com.frame.app.platform.filter.NoiseTile
 import kotlin.math.hypot
 
@@ -28,7 +28,7 @@ private const val VIGNETTE_CLEAR_RADIUS = 0.55f
  * so the preview matches the saved photo. Draws nothing for Original.
  */
 @Composable
-fun FilterOverlay(filter: PhotoFilter, modifier: Modifier = Modifier) {
+fun FilterOverlay(filter: AppliedFilter, modifier: Modifier = Modifier) {
     if (!filter.isActive) return
 
     val noise = remember {

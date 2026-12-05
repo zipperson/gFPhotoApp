@@ -23,7 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
+import com.frame.app.ui.theme.SiyotEspresso
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 
@@ -33,7 +34,7 @@ import com.frame.app.ui.theme.Spacing
  * six different values).
  */
 object Glass {
-    val Surface = Color.Black.copy(alpha = 0.45f)
+    val Surface = SiyotEspresso.copy(alpha = 0.55f)
 }
 
 /**
@@ -56,8 +57,8 @@ fun GlassPill(
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.md),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val container = if (active) FrameYellow else Glass.Surface
-    val contentColor = if (active) Color.Black else Color.White
+    val container = if (active) FrameAccent else Glass.Surface
+    val contentColor = if (active) SiyotEspresso else Color.White
 
     // Outer box: owns the tap target (>= 48dp) so the visible pill can be 40dp.
     val outer = if (onClick != null) {
@@ -99,8 +100,8 @@ fun GlassCircleButton(
     onClickLabel: String? = null,
     size: Dp = Sizes.touchTarget,
 ) {
-    val container = if (active) FrameYellow else Glass.Surface
-    val iconTint = tint ?: if (active) Color.Black else Color.White
+    val container = if (active) FrameAccent else Glass.Surface
+    val iconTint = tint ?: if (active) SiyotEspresso else Color.White
 
     Box(
         modifier = modifier

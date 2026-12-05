@@ -1,5 +1,6 @@
 package com.frame.app.ui.style
 
+import com.frame.app.ui.theme.SystemBarIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,7 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.frame.app.domain.composition.CompositionTarget
 import com.frame.app.domain.composition.toThresholds
 import com.frame.app.domain.model.PhotoStyle
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.SiyotBrown
+import com.frame.app.ui.theme.SiyotCream
+import com.frame.app.ui.theme.SiyotEspresso
+import com.frame.app.ui.theme.SiyotSand
 import com.frame.app.ui.theme.Spacing
 
 /**
@@ -61,10 +65,11 @@ fun StyleSelectionScreen(
     showBack: Boolean = false,
     onBack: () -> Unit = {},
 ) {
+    SystemBarIcons(darkIcons = true)
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(SiyotCream)
             .statusBarsPadding()
             .padding(horizontal = Spacing.lg),
     ) {
@@ -73,12 +78,12 @@ fun StyleSelectionScreen(
             text = "Choose your look",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            color = SiyotEspresso,
         )
         Text(
             text = "Siyot tunes its guidance to the style you're going for. You can change this anytime.",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.7f),
+            color = SiyotEspresso.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = Spacing.xs),
         )
         Spacer(Modifier.height(Spacing.lg))
@@ -100,7 +105,7 @@ fun StyleSelectionScreen(
         if (showBack) {
             Text(
                 text = "Back",
-                color = FrameYellow,
+                color = SiyotBrown,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -124,12 +129,12 @@ private fun StyleCard(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) FrameYellow.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.05f),
+                color = if (selected) SiyotBrown.copy(alpha = 0.10f) else SiyotSand.copy(alpha = 0.6f),
                 shape = shape,
             )
             .border(
-                if (selected) BorderStroke(2.dp, FrameYellow)
-                else BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                if (selected) BorderStroke(2.dp, SiyotBrown)
+                else BorderStroke(1.dp, SiyotEspresso.copy(alpha = 0.15f)),
                 shape,
             )
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -146,12 +151,12 @@ private fun StyleCard(
                 text = style.displayName,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White,
+                color = SiyotEspresso,
             )
             Text(
                 text = style.tagline,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.7f),
+                color = SiyotEspresso.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = Spacing.xxs),
             )
         }
@@ -159,7 +164,7 @@ private fun StyleCard(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = "Selected",
-                tint = FrameYellow,
+                tint = SiyotBrown,
             )
         }
     }
@@ -174,7 +179,7 @@ private fun StyleCard(
 @Composable
 private fun StyleDiagram(style: PhotoStyle, selected: Boolean, modifier: Modifier = Modifier) {
     val rect = CompositionTarget.idealRect(style.toThresholds(), preferLeftThird = false)
-    val accent = if (selected) FrameYellow else Color.White
+    val accent = if (selected) SiyotBrown else SiyotEspresso
 
     Canvas(
         modifier = modifier
@@ -182,14 +187,14 @@ private fun StyleDiagram(style: PhotoStyle, selected: Boolean, modifier: Modifie
             .clearAndSetSemantics { },
     ) {
         val corner = CornerRadius(Spacing.xs.toPx(), Spacing.xs.toPx())
-        drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = corner)
+        drawRoundRect(SiyotEspresso.copy(alpha = 0.08f), cornerRadius = corner)
         drawRoundRect(
-            Color.White.copy(alpha = 0.25f),
+            SiyotEspresso.copy(alpha = 0.25f),
             cornerRadius = corner,
             style = Stroke(width = 1.dp.toPx()),
         )
         // Thirds guides.
-        val guide = Color.White.copy(alpha = 0.15f)
+        val guide = SiyotEspresso.copy(alpha = 0.15f)
         listOf(1f / 3f, 2f / 3f).forEach { f ->
             drawLine(guide, Offset(size.width * f, 0f), Offset(size.width * f, size.height), 1f)
             drawLine(guide, Offset(0f, size.height * f), Offset(size.width, size.height * f), 1f)

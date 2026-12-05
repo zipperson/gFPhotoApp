@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="frame_black">#FF000000</color>
-    <color name="frame_yellow">#FFFFD400</color>
-    <color name="ic_launcher_background">#FF000000</color>
+    <!-- Siyot palette (matches ui/theme/Theme.kt). -->
+    <color name="siyot_cream">#FFF9F2DF</color>
+    <color name="siyot_espresso">#FF3E2110</color>
+    <color name="ic_launcher_background">#FFF9F2DF</color>
 </resources>

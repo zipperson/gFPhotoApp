@@ -120,7 +120,7 @@ class GroupCompositionEngine(
         }
 
     private fun tiltCheck(tilt: TiltState): AspectCheck? {
-        if (!tilt.isAvailable) return null
+        if (!tilt.isAvailable || tilt.isFlat) return null
         val level = abs(tilt.rollDegrees) <= thresholds.levelToleranceDegrees
         return AspectCheck(
             aspect = CompositionAspect.CAMERA_TILT,

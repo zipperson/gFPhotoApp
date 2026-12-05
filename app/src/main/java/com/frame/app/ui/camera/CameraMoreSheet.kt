@@ -1,5 +1,6 @@
 package com.frame.app.ui.camera
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -21,7 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.frame.app.domain.service.OverlaySettings
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.camera.overlay.MIN_GUIDE_ALPHA
+import com.frame.app.ui.theme.SiyotBrown
+import com.frame.app.ui.theme.SiyotCream
+import com.frame.app.ui.theme.SiyotEspresso
+import com.frame.app.ui.theme.SiyotSand
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 
@@ -43,6 +48,10 @@ fun CameraMoreSheet(
     hasFlashUnit: Boolean,
     torchEnabled: Boolean,
     onTorchChange: (Boolean) -> Unit,
+    /** The AI credit balance line, e.g. "42 credits" (or null while loading). */
+    creditsLabel: String?,
+    onOpenPlans: () -> Unit,
+    onOpenLegend: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -76,7 +85,25 @@ fun CameraMoreSheet(
                 onCheckedChange = onAnalysisChange,
             )
 
+            SectionLabel("AI coach", modifier = Modifier.padding(top = Spacing.lg))
+            SettingActionRow(
+                title = "AI credits",
+                subtitle = (creditsLabel ?: "Checking your balance") + ". Tap for plans",
+                onClick = {
+                    onDismiss()
+                    onOpenPlans()
+                },
+            )
+
             SectionLabel("Guides", modifier = Modifier.padding(top = Spacing.lg))
+            SettingActionRow(
+                title = "What the guides mean",
+                subtitle = "Amber, white, green and teal explained",
+                onClick = {
+                    onDismiss()
+                    onOpenLegend()
+                },
+            )
             SettingSwitchRow("Rule of thirds", null, settings.showThirds) { on ->
                 onSettingsChange { it.copy(showThirds = on) }
             }
@@ -99,12 +126,12 @@ fun CameraMoreSheet(
                 modifier = Modifier.padding(top = Spacing.sm),
             )
             Slider(
-                value = settings.opacity,
+                value = settings.opacity.coerceIn(MIN_GUIDE_ALPHA, 1f),
                 onValueChange = { v -> onSettingsChange { it.copy(opacity = v) } },
-                valueRange = 0.1f..1f,
+                valueRange = MIN_GUIDE_ALPHA..1f,
                 colors = SliderDefaults.colors(
-                    thumbColor = FrameYellow,
-                    activeTrackColor = FrameYellow,
+                    thumbColor = SiyotBrown,
+                    activeTrackColor = SiyotBrown,
                 ),
             )
         }
@@ -119,6 +146,32 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         modifier = modifier.padding(bottom = Spacing.xxs),
     )
+}
+
+/** A whole-row button with a title and a one-line status underneath. */
+@Composable
+private fun SettingActionRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = Sizes.touchTarget + Spacing.xs)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            )
+        }
+    }
 }
 
 /**
@@ -155,8 +208,8 @@ private fun SettingSwitchRow(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = FrameYellow,
-                checkedTrackColor = FrameYellow.copy(alpha = 0.4f),
+                checkedThumbColor = SiyotBrown,
+                checkedTrackColor = SiyotBrown.copy(alpha = 0.4f),
             ),
         )
     }

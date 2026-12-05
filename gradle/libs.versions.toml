@@ -1,4 +1,4 @@
-# Gradle Version Catalog for FRAME
+# Gradle Version Catalog for Siyot
 #
 # Exact patch versions move quickly; the versions pinned here are known-good,
 # mutually compatible releases that all support minSdk 26. When bumping, verify
@@ -8,22 +8,24 @@
 #   Compose:  https://developer.android.com/jetpack/androidx/releases/compose-bom
 
 [versions]
-agp = "8.5.2"
-kotlin = "2.0.20"
+agp = "8.13.2"
+kotlin = "2.3.0"
 coreKtx = "1.13.1"
 lifecycle = "2.8.6"
 activityCompose = "1.9.2"
-composeBom = "2024.09.03"
+composeBom = "2025.09.01"
 camerax = "1.3.4"
 mlkitPose = "18.0.0-beta5"
 mlkitFace = "16.1.7"
-room = "2.6.1"
+room = "2.8.5"
 datastore = "1.1.1"
 accompanistPermissions = "0.34.0"
 coroutines = "1.8.1"
-okhttp = "4.12.0"
 kotlinxSerialization = "1.7.1"
 coil = "2.7.0"
+firebaseBom = "35.0.2"
+billing = "9.1.0"
+googleServices = "4.4.3"
 
 # Testing
 junit = "4.13.2"
@@ -78,8 +80,17 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 # Image loading (gallery thumbnails)
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 
-# Networking + JSON (OpenAI scene analyzer)
-okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+# Firebase (anonymous auth, callable functions, App Check) via the BoM
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+firebase-functions = { group = "com.google.firebase", name = "firebase-functions" }
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
+
+# Google Play Billing (subscriptions)
+play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
+
+# JSON (reading the AI response)
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # Testing
@@ -98,3 +109,4 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

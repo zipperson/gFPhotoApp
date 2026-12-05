@@ -9,6 +9,14 @@ import com.frame.app.domain.model.PhotoStyle
  * than generic portraiture — keeping AI and rule guidance consistent.
  */
 fun PhotoStyle.toBrief(): String {
+    // Overhead shots have their own rules: the person-framing numbers don't apply.
+    if (this == PhotoStyle.TOP_DOWN) {
+        return "This is a top-down (flat lay) shot taken straight above with the phone " +
+            "held flat and parallel to the surface. The main subject or arrangement " +
+            "should be centered or deliberately balanced with even margins. Watch for " +
+            "the photographer's shadow, uneven light, and clutter at the edges. " +
+            "The target box is the area the arrangement should fill."
+    }
     val t = toThresholds()
     val placement = when {
         t.thirdsTolerance <= 0f -> "Place the subject centered (symmetrical)."

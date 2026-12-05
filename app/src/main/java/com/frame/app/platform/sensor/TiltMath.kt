@@ -44,15 +44,34 @@ object TiltMath {
      * [TiltState.UNAVAILABLE] for a degenerate (near-zero) vector, which can
      * happen during freefall or bad samples.
      */
-    fun toTiltState(gx: Float, gy: Float, gz: Float): TiltState {
+    fun toTiltState(gx: Float, gy: Float, gz: Float, displayRotation: Int = 0): TiltState {
         val magnitude = sqrt((gx * gx + gy * gy + gz * gz).toDouble())
         if (magnitude < MIN_GRAVITY_MAGNITUDE) return TiltState.UNAVAILABLE
+        // Express gravity in the SCREEN's axes, so "level" means level as the
+        // user sees it, in portrait and in landscape.
+        val (sx, sy) = toScreenAxes(gx, gy, displayRotation)
         return TiltState(
-            rollDegrees = rollDegrees(gx, gy),
-            pitchDegrees = pitchDegrees(gx, gy, gz),
+            rollDegrees = rollDegrees(sx, sy),
+            pitchDegrees = pitchDegrees(sx, sy, gz),
             isAvailable = true,
         )
     }
+
+    /**
+     * Rotates the in-plane gravity components from the device's fixed sensor axes
+     * to the screen's axes. [displayRotation] is a `Surface.ROTATION_*` value
+     * (0, 1 = turned left, 2 = upside down, 3 = turned right). Same mapping as
+     * `SensorManager.remapCoordinateSystem`.
+     */
+    fun toScreenAxes(gx: Float, gy: Float, displayRotation: Int): Pair<Float, Float> =
+        when (displayRotation) {
+            // Turned left: the screen's up is the device's +x, its right is -y.
+            1 -> -gy to gx
+            2 -> -gx to -gy
+            // Turned right: the screen's up is the device's -x, its right is +y.
+            3 -> gy to -gx
+            else -> gx to gy
+        }
 
     /** Below this magnitude (m/s^2) the vector is treated as unreliable. */
     private const val MIN_GRAVITY_MAGNITUDE = 1.0

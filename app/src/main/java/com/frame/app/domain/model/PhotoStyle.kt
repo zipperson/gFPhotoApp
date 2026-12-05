@@ -28,6 +28,22 @@ enum class PhotoStyle(
     CLASSIC_PORTRAIT(
         displayName = "Classic Portrait",
         tagline = "Traditional framing — fuller subject, tighter headroom.",
+    ),
+    WAIST_UP(
+        displayName = "Waist-Up",
+        tagline = "Half-body framing with room to breathe.",
+    ),
+    CLOSE_UP(
+        displayName = "Close-Up",
+        tagline = "Face and shoulders fill the frame.",
+    ),
+    SCENIC_WIDE(
+        displayName = "Scenic Wide",
+        tagline = "A small subject in a big scene, on a third, with a level horizon.",
+    ),
+    TOP_DOWN(
+        displayName = "Top-Down",
+        tagline = "Straight from above with the phone held flat. Great for food and flat lays.",
     );
 
     companion object {

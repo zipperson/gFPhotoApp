@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,12 +8,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Read the OpenAI API key from local.properties (gitignored) so it never lands
-// in version control. Absent key -> empty string; the app detects this and
-// treats AI scene analysis as unavailable. Parsed by hand to avoid java.util
-// resolution quirks in the Gradle Kotlin DSL classpath.
-// Reads `name=value` from a simple properties file, or null. Hand-parsed for
-// the same reason as above.
+// Firebase is configured by google-services.json (download it from the Firebase
+// console for the app id below and put it in this folder; it is gitignored).
+// Without it the app still builds and runs, and the AI coach reports itself as
+// unavailable, so you can work on everything else without a Firebase project.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+// Reads `name=value` from a simple properties file, or null. Hand-parsed because
+// java.util.Properties doesn't resolve reliably in this Gradle Kotlin DSL setup.
 fun readProp(file: java.io.File, name: String): String? {
     if (!file.exists()) return null
     return file.readLines()
@@ -20,28 +26,21 @@ fun readProp(file: java.io.File, name: String): String? {
         ?.trim()
 }
 
-val localProps = rootProject.file("local.properties")
-val openAiApiKey: String = readProp(localProps, "OPENAI_API_KEY") ?: ""
-
-// RELEASE builds do NOT embed the OpenAI key unless you opt in with
-// `OPENAI_EMBED_IN_RELEASE=true` in local.properties. Anything compiled into an
-// APK can be extracted, so only do this for private test builds. A public
-// release should call a server that holds the key instead.
-val embedKeyInRelease: Boolean = readProp(localProps, "OPENAI_EMBED_IN_RELEASE") == "true"
-
 // Release signing comes from a gitignored keystore.properties at the repo root
 // (storeFile, storePassword, keyAlias, keyPassword). Absent file -> the release
 // build is simply unsigned, so nothing here can leak a secret into git.
 val keystoreProps = rootProject.file("keystore.properties")
 
 android {
+    // The Kotlin package stays com.frame.app; only the installed app id changes.
     namespace = "com.frame.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.frame.app"
+        applicationId = "com.syot"
         minSdk = 26
-        targetSdk = 34
+        // Google Play requires new apps and updates to target API 36 or higher.
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
 
@@ -49,7 +48,6 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
-
     }
 
     signingConfigs {
@@ -64,14 +62,7 @@ android {
     }
 
     buildTypes {
-        debug {
-            // BuildConfig.OPENAI_API_KEY, a quoted string literal.
-            buildConfigField("String", "OPENAI_API_KEY", "\"$openAiApiKey\"")
-        }
         release {
-            val releaseKey = if (embedKeyInRelease) openAiApiKey else ""
-            buildConfigField("String", "OPENAI_API_KEY", "\"$releaseKey\"")
-
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -87,10 +78,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {
@@ -118,6 +105,12 @@ android {
         unitTests {
             isReturnDefaultValues = true
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -166,9 +159,19 @@ dependencies {
     // Image loading (gallery thumbnails)
     implementation(libs.coil.compose)
 
-    // Networking + JSON (OpenAI scene analyzer)
-    implementation(libs.okhttp)
+    // JSON (reading the AI response)
     implementation(libs.kotlinx.serialization.json)
+
+    // Firebase: anonymous sign-in, the credits/AI callable functions, and App
+    // Check (Play Integrity) so only the real app can call them.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.functions)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
+
+    // Google Play Billing: the credit subscriptions
+    implementation(libs.play.billing.ktx)
 
     // Unit testing
     testImplementation(libs.junit)

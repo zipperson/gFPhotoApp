@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.frame.app.ui.theme.FrameGreen
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
 
 /** Focus-ring timing (ms). Shared with the exposure slider so both fade together. */
 const val FOCUS_RING_SETTLE_MS = 180
@@ -73,7 +73,7 @@ fun CameraGestureOverlay(
         // Red is not part of the palette; a white ring just fades out unlocked.
         com.frame.app.platform.camera.FocusResult.FAILED,
         com.frame.app.platform.camera.FocusResult.UNSUPPORTED -> Color.White
-        else -> FrameYellow
+        else -> FrameAccent
     }
     val ringColor by animateColorAsState(
         targetValue = targetColor,

@@ -24,7 +24,7 @@ import com.frame.app.domain.model.CompositionRating
 import com.frame.app.domain.model.CompositionResult
 import com.frame.app.ui.components.GlassPill
 import com.frame.app.ui.theme.FrameGreen
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
 import com.frame.app.ui.theme.Sizes
 
 /**
@@ -81,7 +81,7 @@ fun StatusPill(
         modifier = modifier,
     ) {
         val accent by animateColorAsState(
-            targetValue = if (model.isGood) FrameGreen else FrameYellow,
+            targetValue = if (model.isGood) FrameGreen else FrameAccent,
             label = "statusAccent",
         )
         GlassPill {

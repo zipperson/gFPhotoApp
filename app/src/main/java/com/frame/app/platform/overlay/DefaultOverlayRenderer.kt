@@ -1,6 +1,7 @@
 package com.frame.app.platform.overlay
 
 import com.frame.app.domain.model.CompositionResult
+import com.frame.app.domain.model.FlatLevel
 import com.frame.app.domain.model.SubjectFrame
 import com.frame.app.domain.model.TiltState
 import com.frame.app.domain.service.HorizonSpec
@@ -28,9 +29,13 @@ class DefaultOverlayRenderer : OverlayRenderer {
         target: TargetSpec?,
         aiTarget: TargetSpec?,
     ): OverlaySpec {
-        val horizon = if (settings.showHorizon && tilt.isAvailable) {
+        // Held flat for a top-down shot, roll is meaningless, so show a bubble
+        // level instead of the horizon line.
+        val flat = settings.showHorizon && tilt.isFlat
+        val horizon = if (settings.showHorizon && tilt.isAvailable && !tilt.isFlat) {
             HorizonSpec(rollDegrees = tilt.rollDegrees, isLevel = tilt.isLevel())
         } else null
+        val flatLevel = if (flat) FlatLevel.from(tilt) else null
 
         val subjectBox = if (settings.showSubjectBox) subject.boundingBox else null
         val landmarks = if (settings.showSubjectBox && settings.showLandmarks) {
@@ -41,6 +46,7 @@ class DefaultOverlayRenderer : OverlayRenderer {
             showThirds = settings.showThirds,
             showCenterCrosshair = settings.showCenterCrosshair,
             horizon = horizon,
+            flatLevel = flatLevel,
             subjectBox = subjectBox,
             landmarks = landmarks,
             faces = if (settings.showSubjectBox) subject.group?.faces.orEmpty() else emptyList(),

@@ -18,18 +18,18 @@ import kotlin.math.hypot
 import android.media.ExifInterface
 import android.net.Uri
 import android.view.View
-import com.frame.app.domain.model.PhotoFilter
+import com.frame.app.domain.model.AppliedFilter
 import java.io.ByteArrayOutputStream
 
-/** The Android colour matrix for this look, or null for the Original. */
-fun PhotoFilter.toColorMatrix(): ColorMatrix? = matrix?.let { ColorMatrix(it) }
+/** The Android colour matrix for this look at its strength, or null for the Original. */
+fun AppliedFilter.toColorMatrix(): ColorMatrix? = matrix?.let { ColorMatrix(it) }
 
 /**
  * Tints everything this view draws (here: the camera preview) with [filter].
  * A hardware layer with a colour-filter paint is applied when the layer is
- * composited, so it costs the CPU nothing. [PhotoFilter.NONE] removes the layer.
+ * composited, so it costs the CPU nothing. Original (or zero strength) removes the layer.
  */
-fun View.applyPhotoFilter(filter: PhotoFilter) {
+fun View.applyPhotoFilter(filter: AppliedFilter) {
     val colorMatrix = filter.toColorMatrix()
     if (colorMatrix == null) {
         setLayerType(View.LAYER_TYPE_NONE, null)
@@ -40,7 +40,7 @@ fun View.applyPhotoFilter(filter: PhotoFilter) {
 }
 
 /**
- * Bakes a [PhotoFilter] (colour matrix, then vignette, then grain) into an
+ * Bakes an [AppliedFilter] (colour matrix, then vignette, then grain) into an
  * already-saved JPEG, in place.
  *
  * CameraX writes pixels unrotated plus an EXIF orientation tag, so we filter the
@@ -57,7 +57,7 @@ fun View.applyPhotoFilter(filter: PhotoFilter) {
 class PhotoFilterProcessor(private val context: Context) {
 
     /** @return true if the filter was applied and saved; false leaves the original. */
-    fun apply(uri: Uri, filter: PhotoFilter): Boolean {
+    fun apply(uri: Uri, filter: AppliedFilter): Boolean {
         val colorMatrix = filter.toColorMatrix() ?: return true
         val resolver = context.contentResolver
 

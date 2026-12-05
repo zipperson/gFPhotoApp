@@ -127,6 +127,77 @@ data class CompositionThresholds(
             idealVerticalCenter = 0.5f,
         )
 
+        /** Half-body: head to waist, a little air above, subject on a third. */
+        val WAIST_UP = CompositionThresholds(
+            headroomMin = 0.03f,
+            headroomMax = 0.20f,
+            headroomTooMuch = 0.35f,
+            thirdsTolerance = 0.08f,
+            centerTolerance = 0.06f,
+            sizeTooSmall = 0.30f,
+            sizeTooLarge = 0.95f,
+            sizeIdealMin = 0.55f,
+            sizeIdealMax = 0.85f,
+            levelToleranceDegrees = 3.0f,
+            preferLowSubject = false,
+            idealVerticalCenter = 0.5f,
+        )
+
+        /** Face and shoulders fill the frame, centered, very little headroom. */
+        val CLOSE_UP = CompositionThresholds(
+            headroomMin = 0.02f,
+            headroomMax = 0.12f,
+            headroomTooMuch = 0.22f,
+            thirdsTolerance = 0.0f,        // centered; thirds give no credit
+            centerTolerance = 0.10f,
+            sizeTooSmall = 0.45f,
+            sizeTooLarge = 0.98f,
+            sizeIdealMin = 0.60f,
+            sizeIdealMax = 0.90f,
+            levelToleranceDegrees = 3.0f,
+            preferLowSubject = false,
+            idealVerticalCenter = 0.5f,
+        )
+
+        /**
+         * A small subject in a big scene: lots of environment, the subject on a
+         * third, and a very level horizon, because the horizon is the point.
+         */
+        val SCENIC_WIDE = CompositionThresholds(
+            headroomMin = 0.05f,
+            headroomMax = 0.40f,
+            headroomTooMuch = 0.60f,
+            thirdsTolerance = 0.10f,
+            centerTolerance = 0.05f,
+            sizeTooSmall = 0.08f,
+            sizeTooLarge = 0.70f,
+            sizeIdealMin = 0.20f,
+            sizeIdealMax = 0.50f,
+            levelToleranceDegrees = 2.0f,
+            preferLowSubject = true,
+            idealVerticalCenter = 0.6f,
+        )
+
+        /**
+         * Overhead shots. The real check is how flat the phone is (see
+         * [TopDownCompositionEngine]); these only apply if a person is in view
+         * (for example someone lying down), who should be centered.
+         */
+        val TOP_DOWN = CompositionThresholds(
+            headroomMin = 0.0f,
+            headroomMax = 1.0f,
+            headroomTooMuch = 1.0f,
+            thirdsTolerance = 0.0f,
+            centerTolerance = 0.12f,
+            sizeTooSmall = 0.2f,
+            sizeTooLarge = 0.98f,
+            sizeIdealMin = 0.35f,
+            sizeIdealMax = 0.85f,
+            levelToleranceDegrees = 4.0f,
+            preferLowSubject = false,
+            idealVerticalCenter = 0.5f,
+        )
+
         /** Default used by the engine. */
         val DEFAULT = AESTHETIC_FULL_BODY
     }

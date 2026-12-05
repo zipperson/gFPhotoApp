@@ -14,3 +14,6 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Firebase config for this machine/environment
+app/google-services.json

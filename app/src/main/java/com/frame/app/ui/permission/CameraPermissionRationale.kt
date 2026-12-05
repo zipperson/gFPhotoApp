@@ -1,5 +1,6 @@
 package com.frame.app.ui.permission
 
+import com.frame.app.ui.theme.SystemBarIcons
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -25,7 +26,10 @@ import com.frame.app.R
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.SiyotBrown
+import com.frame.app.ui.theme.SiyotCream
+import com.frame.app.ui.theme.SiyotEspresso
+import com.frame.app.ui.theme.SiyotSand
 import com.frame.app.ui.theme.Spacing
 
 /**
@@ -43,6 +47,7 @@ fun CameraPermissionRationale(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    SystemBarIcons(darkIcons = true)
 
     Column(
         modifier = modifier
@@ -54,7 +59,7 @@ fun CameraPermissionRationale(
         Icon(
             imageVector = Icons.Outlined.CameraAlt,
             contentDescription = null,
-            tint = FrameYellow,
+            tint = SiyotBrown,
             modifier = Modifier.size(Spacing.xxl),
         )
         Text(
@@ -89,8 +94,8 @@ fun CameraPermissionRationale(
                 }
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = FrameYellow,
-                contentColor = Color.Black,
+                containerColor = SiyotBrown,
+                contentColor = SiyotCream,
             ),
             modifier = Modifier.padding(top = Spacing.lg),
         ) {

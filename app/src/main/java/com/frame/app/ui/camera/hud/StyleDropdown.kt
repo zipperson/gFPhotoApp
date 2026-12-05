@@ -23,7 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.frame.app.domain.model.PhotoStyle
 import com.frame.app.ui.components.GlassPill
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
+import com.frame.app.ui.theme.SiyotBrown
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
 
@@ -51,7 +52,7 @@ fun StyleDropdown(
             Icon(
                 imageVector = Icons.Filled.AutoAwesome,
                 contentDescription = null,
-                tint = FrameYellow,
+                tint = FrameAccent,
                 modifier = Modifier.size(Sizes.iconSmall),
             )
             Text(
@@ -80,7 +81,7 @@ fun StyleDropdown(
                             text = style.displayName,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (selected) FrameYellow else Color.Unspecified,
+                            color = if (selected) SiyotBrown else Color.Unspecified,
                         )
                     },
                     onClick = {

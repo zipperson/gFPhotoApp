@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Landscape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.frame.app.domain.scene.SceneAdvice
 import com.frame.app.domain.scene.SceneAnalysisResult
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.SiyotBrown
+import com.frame.app.ui.theme.SiyotCream
+import com.frame.app.ui.theme.SiyotEspresso
+import com.frame.app.ui.theme.SiyotSand
 import com.frame.app.viewmodel.SceneAdviceUiState
 
 /**
@@ -54,6 +60,8 @@ fun SceneAdviceSheet(
     state: SceneAdviceUiState,
     onDismiss: () -> Unit,
     onClear: () -> Unit,
+    /** Opens the plans sheet (shown when the user is out of credits). */
+    onOpenPlans: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state is SceneAdviceUiState.Idle) return
@@ -67,7 +75,7 @@ fun SceneAdviceSheet(
                 .padding(bottom = 32.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = FrameYellow)
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = SiyotBrown)
                 Text(
                     text = "AI photo coach",
                     style = MaterialTheme.typography.titleMedium,
@@ -80,7 +88,7 @@ fun SceneAdviceSheet(
                 SceneAdviceUiState.Idle -> Unit
                 SceneAdviceUiState.Loading -> LoadingRow()
                 is SceneAdviceUiState.Ready -> when (val r = state.result) {
-                    is SceneAnalysisResult.Success -> AdviceBody(r.advice, onClear)
+                    is SceneAnalysisResult.Success -> AdviceBody(r.advice, r.balance?.total, onClear)
                     is SceneAnalysisResult.Offline -> Notice(
                         Icons.Outlined.CloudOff,
                         "You're offline",
@@ -89,6 +97,19 @@ fun SceneAdviceSheet(
                     is SceneAnalysisResult.Error -> Notice(
                         Icons.Outlined.ErrorOutline,
                         "Couldn't get advice",
+                        r.message,
+                    )
+                    is SceneAnalysisResult.OutOfCredits -> Notice(
+                        icon = Icons.Filled.AutoAwesome,
+                        title = "You're out of AI credits",
+                        body = "Each AI tip uses 1 credit. Pick a plan to get more. " +
+                            "The on-screen guides always work without credits.",
+                        actionLabel = "See plans",
+                        onAction = onOpenPlans,
+                    )
+                    is SceneAnalysisResult.Unavailable -> Notice(
+                        Icons.Outlined.CloudOff,
+                        "AI coach unavailable",
                         r.message,
                     )
                 }
@@ -106,7 +127,7 @@ private fun LoadingRow() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = FrameYellow, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+        CircularProgressIndicator(color = SiyotBrown, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
         Text(
             text = "Reading your scene…",
             style = MaterialTheme.typography.bodyMedium,
@@ -116,7 +137,7 @@ private fun LoadingRow() {
 }
 
 @Composable
-private fun AdviceBody(advice: SceneAdvice, onClear: () -> Unit) {
+private fun AdviceBody(advice: SceneAdvice, creditsLeft: Int?, onClear: () -> Unit) {
     Column(modifier = Modifier.padding(top = 16.dp)) {
         advice.cameraMovement?.let { AdviceRow(Icons.Outlined.PhotoCamera, "Move the camera", it) }
         advice.lighting?.let { AdviceRow(Icons.Filled.WbSunny, "Lighting", it) }
@@ -136,6 +157,14 @@ private fun AdviceBody(advice: SceneAdvice, onClear: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+
+        if (creditsLeft != null) {
+            Text(
+                text = "Used 1 credit. $creditsLeft left.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
         }
 
@@ -169,16 +198,16 @@ private fun AdviceRow(icon: ImageVector, label: String, text: String) {
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(FrameYellow.copy(alpha = 0.18f)),
+                .background(SiyotBrown.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = FrameYellow, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = SiyotBrown, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.padding(start = 12.dp)) {
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = FrameYellow,
+                color = SiyotBrown,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
@@ -191,7 +220,13 @@ private fun AdviceRow(icon: ImageVector, label: String, text: String) {
 }
 
 @Composable
-private fun Notice(icon: ImageVector, title: String, body: String) {
+private fun Notice(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,5 +246,19 @@ private fun Notice(icon: ImageVector, title: String, body: String) {
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp),
         )
+        if (actionLabel != null) {
+            Button(
+                onClick = onAction,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SiyotBrown,
+                    contentColor = SiyotCream,
+                ),
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(actionLabel)
+            }
+        }
     }
 }

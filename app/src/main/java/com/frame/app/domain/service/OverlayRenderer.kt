@@ -76,6 +76,8 @@ data class OverlaySpec(
     val showThirds: Boolean,
     val showCenterCrosshair: Boolean,
     val horizon: HorizonSpec?,
+    /** Bubble level for top-down shots; replaces [horizon] when the phone lies flat. */
+    val flatLevel: com.frame.app.domain.model.FlatLevel? = null,
     val subjectBox: com.frame.app.domain.model.NormalizedRect?,
     /** Detected landmark points to dot on the overlay (empty when none/hidden). */
     val landmarks: List<com.frame.app.domain.model.NormalizedLandmark> = emptyList(),
@@ -94,6 +96,7 @@ data class OverlaySpec(
             showThirds = false,
             showCenterCrosshair = false,
             horizon = null,
+            flatLevel = null,
             subjectBox = null,
             landmarks = emptyList(),
             target = null,

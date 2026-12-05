@@ -1,5 +1,6 @@
 package com.frame.app.ui.gallery
 
+import com.frame.app.ui.theme.SystemBarIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.frame.app.domain.gallery.PhotoItem
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
+import com.frame.app.ui.theme.SiyotBrown
+import com.frame.app.ui.theme.SiyotCream
+import com.frame.app.ui.theme.SiyotEspresso
+import com.frame.app.ui.theme.SiyotSand
 
 /**
  * In-app gallery of FRAME photos: a 3-column grid; tapping a photo opens a
@@ -58,6 +63,8 @@ fun GalleryScreen(
 ) {
     // Index of the photo open in the full-screen viewer, or null for the grid.
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
+    // Cream grid wants dark bar icons; the black photo viewer wants light ones.
+    SystemBarIcons(darkIcons = viewerIndex == null)
 
     BackHandler {
         if (viewerIndex != null) viewerIndex = null else onBack()
@@ -93,7 +100,7 @@ private fun GalleryGrid(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(SiyotCream)
             .statusBarsPadding(),
     ) {
         Row(
@@ -105,7 +112,7 @@ private fun GalleryGrid(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back to camera",
-                tint = Color.White,
+                tint = SiyotEspresso,
                 modifier = Modifier
                     .size(44.dp)
                     .clickable(onClick = onBack)
@@ -113,7 +120,7 @@ private fun GalleryGrid(
             )
             Text(
                 text = "Photos",
-                color = Color.White,
+                color = SiyotEspresso,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 8.dp),
@@ -131,19 +138,19 @@ private fun GalleryGrid(
                 Icon(
                     imageVector = Icons.Outlined.PhotoLibrary,
                     contentDescription = null,
-                    tint = FrameYellow,
+                    tint = SiyotBrown,
                     modifier = Modifier.size(Spacing.xxl),
                 )
                 Text(
                     text = "No photos yet",
-                    color = Color.White,
+                    color = SiyotEspresso,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = Spacing.md),
                 )
                 Text(
                     text = "Photos you take with Siyot show up here.",
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = SiyotEspresso.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = Spacing.xs),
@@ -151,8 +158,8 @@ private fun GalleryGrid(
                 Button(
                     onClick = onBack,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FrameYellow,
-                        contentColor = Color.Black,
+                        containerColor = SiyotBrown,
+                        contentColor = SiyotCream,
                     ),
                     modifier = Modifier.padding(top = Spacing.lg),
                 ) {
@@ -174,7 +181,7 @@ private fun GalleryGrid(
                         modifier = Modifier
                             .padding(1.dp)
                             .aspectRatio(1f)
-                            .background(Color.DarkGray)
+                            .background(SiyotSand)
                             .clickable { onOpen(i) },
                     )
                 }
@@ -224,7 +231,7 @@ private fun PhotoViewer(
 
         Text(
             text = "${pagerState.currentPage + 1} / ${photos.size}",
-            color = FrameYellow,
+            color = FrameAccent,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

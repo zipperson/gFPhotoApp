@@ -13,7 +13,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
-import com.frame.app.domain.model.PhotoFilter
+import com.frame.app.domain.model.AppliedFilter
 import com.frame.app.platform.filter.PhotoFilterProcessor
 import com.frame.app.platform.storage.MediaStorePhotoStore
 import com.frame.app.platform.storage.PhotoNaming
@@ -71,6 +71,19 @@ class CameraXController(
     private var currentSelector: CameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
     private var currentFlashMode: FlashMode = FlashMode.OFF
 
+    // Separate ultra-wide back camera, if the phone shares one with apps.
+    private var wideLensDetected = false
+    private var wideSelector: CameraSelector? = null
+    private var wideRatio: Float? = null
+    private var useWideLens = false
+    /** The main back camera's zoom range, kept while the ultra-wide is in use. */
+    private var mainZoomRange: Pair<Float, Float>? = null
+    /** Zoom to apply once a lens switch has rebound. */
+    private var pendingZoom: Float? = null
+
+    /** Display rotation (Surface.ROTATION_*), so photos and detection follow the screen. */
+    private var targetRotation: Int = android.view.Surface.ROTATION_0
+
     private val _state = MutableStateFlow(CameraState())
     override val state: StateFlow<CameraState> = _state.asStateFlow()
 
@@ -107,15 +120,22 @@ class CameraXController(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
     ) {
-        val previewUseCase = Preview.Builder().build().also {
-            it.setSurfaceProvider(previewView.surfaceProvider)
+        if (!wideLensDetected) {
+            detectWideLens(provider)
+            wideLensDetected = true
         }
+
+        val previewUseCase = Preview.Builder()
+            .setTargetRotation(targetRotation)
+            .build()
+            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
         preview = previewUseCase
 
         val captureUseCase = ImageCapture.Builder()
-            // Prioritize low shutter latency for a responsive feel; FRAME is a
+            // Prioritize low shutter latency for a responsive feel; Siyot is a
             // composition tool, so capture should feel immediate.
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .setTargetRotation(targetRotation)
             .build()
             .apply { flashMode = currentFlashMode.toImageCaptureFlashMode() }
         imageCapture = captureUseCase
@@ -126,6 +146,9 @@ class CameraXController(
         val analysisUseCase = frameAnalyzer?.let { analyzer ->
             ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                // Frames arrive rotated to match the screen, so detections line
+                // up with the overlay in portrait and landscape alike.
+                .setTargetRotation(targetRotation)
                 .build()
                 .also { it.setAnalyzer(analysisExecutor, analyzer) }
         }
@@ -136,16 +159,36 @@ class CameraXController(
             val useCases = listOfNotNull(previewUseCase, captureUseCase, analysisUseCase)
             val camera = provider.bindToLifecycle(
                 lifecycleOwner,
-                currentSelector,
+                activeSelector(),
                 *useCases.toTypedArray(),
             )
             boundCamera = camera
+            pendingZoom?.let { zoom ->
+                val range = camera.cameraInfo.zoomState.value
+                val clamped = if (range != null) {
+                    CameraMath.clampZoom(zoom, range.minZoomRatio, range.maxZoomRatio)
+                } else zoom
+                camera.cameraControl.setZoomRatio(clamped)
+                pendingZoom = null
+            }
             publishReady(camera)
         } catch (t: Throwable) {
             _state.update {
                 it.copy(isReady = false, error = t.message ?: "Failed to bind camera use cases")
             }
         }
+    }
+
+    /**
+     * The zoom chips for the camera that's bound. The main camera's zoom range is
+     * remembered while the ultra-wide is in use, so "1x" and "2x" stay on screen.
+     * The front camera gets none.
+     */
+    private fun presetsFor(zoom: androidx.camera.core.ZoomState?): List<ZoomPreset> {
+        if (currentSelector != CameraSelector.DEFAULT_BACK_CAMERA) return emptyList()
+        if (!useWideLens) mainZoomRange = (zoom?.minZoomRatio ?: 1f) to (zoom?.maxZoomRatio ?: 1f)
+        val (min, max) = mainZoomRange ?: (1f to 1f)
+        return ZoomPresets.build(min, max, wideRatio)
     }
 
     /** Reflect the bound camera's capabilities into [state]. */
@@ -167,6 +210,9 @@ class CameraXController(
                 minZoomRatio = zoom?.minZoomRatio ?: 1f,
                 maxZoomRatio = zoom?.maxZoomRatio ?: 1f,
                 linearZoom = zoom?.linearZoom ?: 0f,
+                onWideLens = useWideLens,
+                wideLensRatio = wideRatio,
+                zoomPresets = presetsFor(zoom),
                 exposureIndex = if (exposure.isExposureCompensationSupported) {
                     exposure.exposureCompensationIndex
                 } else 0,
@@ -206,9 +252,111 @@ class CameraXController(
         }
         if (selector == currentSelector) return
         currentSelector = selector
+        // Switching sides always lands on that side's main camera at 1x.
+        useWideLens = false
+        pendingZoom = null
         // Front cameras generally have no flash; torch can't survive the switch.
         _state.update { it.copy(torchEnabled = false) }
         rebind()
+    }
+
+    /** The selector to bind: the ultra-wide when it's in use, otherwise the chosen side. */
+    private fun activeSelector(): CameraSelector =
+        if (useWideLens && currentSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
+            wideSelector ?: currentSelector
+        } else currentSelector
+
+    /**
+     * Finds a separate ultra-wide back camera, if the phone lets apps see one.
+     * Many phones fold the ultra-wide into the main camera's zoom range (min
+     * zoom below 1), which needs no special handling; this covers the ones that
+     * expose it as its own camera. Compares each back camera's field of view
+     * with the main one's using focal length and sensor width.
+     */
+    @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
+    private fun detectWideLens(provider: ProcessCameraProvider) {
+        runCatching {
+            val back = provider.availableCameraInfos.filter {
+                it.lensFacing == CameraSelector.LENS_FACING_BACK
+            }
+            val main = CameraSelector.DEFAULT_BACK_CAMERA.filter(back).firstOrNull() ?: return
+            fun optics(info: androidx.camera.core.CameraInfo): Pair<Float, Float>? {
+                val c = androidx.camera.camera2.interop.Camera2CameraInfo.from(info)
+                val focal = c.getCameraCharacteristic(
+                    android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS,
+                )?.firstOrNull() ?: return null
+                val width = c.getCameraCharacteristic(
+                    android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE,
+                )?.width ?: return null
+                return focal to width
+            }
+            val mainOptics = optics(main) ?: return
+            val mainId = androidx.camera.camera2.interop.Camera2CameraInfo.from(main).cameraId
+
+            var best: Pair<String, Float>? = null
+            for (info in back) {
+                val id = androidx.camera.camera2.interop.Camera2CameraInfo.from(info).cameraId
+                if (id == mainId) continue
+                val (focal, width) = optics(info) ?: continue
+                val ratio = ZoomPresets.relativeZoom(focal, width, mainOptics.first, mainOptics.second) ?: continue
+                // Only a clearly wider camera counts (not a macro or a zoom lens).
+                if (ratio < 0.8f && ratio > 0.3f && (best == null || ratio < best.second)) best = id to ratio
+            }
+            best?.let { (id, ratio) ->
+                wideRatio = ratio
+                wideSelector = CameraSelector.Builder()
+                    .requireLensFacing(CameraSelector.LENS_FACING_BACK)
+                    .addCameraFilter { infos ->
+                        infos.filter {
+                            androidx.camera.camera2.interop.Camera2CameraInfo.from(it).cameraId == id
+                        }
+                    }
+                    .build()
+            }
+        }
+    }
+
+    /**
+     * Zooms to [effective], measured against the MAIN camera (0.5 = twice as wide,
+     * 2 = twice as close), switching between the ultra-wide and the main camera
+     * when the zoom crosses between them.
+     */
+    override fun zoomTo(effective: Float) {
+        val camera = boundCamera ?: return
+        val zoom = camera.cameraInfo.zoomState.value ?: return
+        val ratio = wideRatio
+        val wide = wideSelector
+
+        if (useWideLens && ratio != null) {
+            if (effective >= 0.98f) {
+                // Back to the main camera.
+                useWideLens = false
+                pendingZoom = effective
+                rebind()
+            } else {
+                setZoomRatio(effective / ratio)
+            }
+            return
+        }
+
+        if (wide != null && ratio != null && currentSelector == CameraSelector.DEFAULT_BACK_CAMERA &&
+            effective < zoom.minZoomRatio - 0.01f && effective < 0.95f
+        ) {
+            useWideLens = true
+            pendingZoom = (effective / ratio).coerceAtLeast(1f)
+            rebind()
+            return
+        }
+        setZoomRatio(effective)
+    }
+
+    override fun setDisplayRotation(rotation: Int) {
+        if (rotation == targetRotation) return
+        targetRotation = rotation
+        // No rebind needed: the use cases just re-aim their output.
+        preview?.targetRotation = rotation
+        imageCapture?.targetRotation = rotation
+        imageAnalysis?.targetRotation = rotation
     }
 
     override fun setFlashMode(mode: FlashMode) {
@@ -292,7 +440,7 @@ class CameraXController(
         _state.update { it.copy(exposureIndex = clamped) }
     }
 
-    override fun capturePhoto(filter: PhotoFilter, onResult: (CaptureResult) -> Unit) {
+    override fun capturePhoto(filter: AppliedFilter, onResult: (CaptureResult) -> Unit) {
         val capture = imageCapture
         if (capture == null) {
             onResult(CaptureResult.Failure("Camera not ready"))

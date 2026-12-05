@@ -19,7 +19,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.frame.app.domain.model.SelfTimer
 import com.frame.app.ui.components.GlassCircleButton
-import com.frame.app.ui.theme.FrameYellow
+import com.frame.app.ui.theme.FrameAccent
+import com.frame.app.ui.theme.SiyotEspresso
 import com.frame.app.ui.theme.Sizes
 
 /**
@@ -45,7 +46,7 @@ fun TimerButton(
             modifier = modifier
                 .size(Sizes.touchTarget)
                 .clip(CircleShape)
-                .background(FrameYellow)
+                .background(FrameAccent)
                 .semantics { contentDescription = "Self-timer ${timer.seconds} seconds" }
                 .clickable(onClickLabel = "Change self-timer", role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
@@ -53,7 +54,7 @@ fun TimerButton(
             Text(
                 text = timer.label,
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.Black,
+                color = SiyotEspresso,
             )
         }
     }
