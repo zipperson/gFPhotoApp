@@ -120,7 +120,6 @@ class TopDownAndStylesTest {
                 assertTrue(style.name, t.sizeIdealMin < t.sizeIdealMax)
                 assertTrue(style.name, t.sizeTooSmall < t.sizeIdealMin)
                 assertTrue(style.name, style.displayName.isNotBlank() && style.tagline.isNotBlank())
-                assertTrue(style.name, style.toBrief().isNotBlank())
             }
     }
 
@@ -139,13 +138,6 @@ class TopDownAndStylesTest {
         assertTrue(others.all {
             PhotoStyle.SCENIC_WIDE.toThresholds().levelToleranceDegrees <= it.toThresholds().levelToleranceDegrees
         })
-    }
-
-    @Test
-    fun topDownBrief_describesAnOverheadShot() {
-        val brief = PhotoStyle.TOP_DOWN.toBrief()
-        assertTrue(brief.contains("top-down"))
-        assertNull(Regex("vertical third").find(brief))
     }
 
     @Test

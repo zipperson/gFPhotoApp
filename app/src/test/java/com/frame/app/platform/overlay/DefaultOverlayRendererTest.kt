@@ -106,33 +106,6 @@ class DefaultOverlayRendererTest {
     }
 
     @Test
-    fun aiTarget_supersedesRuleTarget() {
-        val rect = NormalizedRect(0.2f, 0.1f, 0.8f, 0.9f)
-        val spec = com.frame.app.domain.service.TargetSpec(
-            targetRect = rect, subjectCenter = null, aligned = false,
-        )
-        val withAi = renderer.buildSpec(
-            subject = SubjectFrame.empty(0L),
-            tilt = TiltState.UNAVAILABLE,
-            composition = CompositionResult.NONE,
-            settings = OverlaySettings.GUIDED,
-            target = spec,
-            aiTarget = spec,
-        )
-        assertNull(withAi.target)
-        assertEquals(spec, withAi.aiTarget)
-
-        val ruleOnly = renderer.buildSpec(
-            subject = SubjectFrame.empty(0L),
-            tilt = TiltState.UNAVAILABLE,
-            composition = CompositionResult.NONE,
-            settings = OverlaySettings.GUIDED,
-            target = spec,
-        )
-        assertEquals(spec, ruleOnly.target)
-    }
-
-    @Test
     fun opacity_isClampedToUnitInterval() {
         val spec = renderer.buildSpec(
             subject = SubjectFrame.empty(0L),

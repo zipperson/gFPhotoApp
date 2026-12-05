@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.frame.app.ui.theme.FrameAi
 import com.frame.app.ui.theme.FrameGreen
 import com.frame.app.ui.theme.FrameAccent
 import com.frame.app.ui.theme.Spacing
@@ -43,12 +42,6 @@ private val items = listOf(
         "Green: you've got it",
         "The box, the level and the shutter ring turn green when the shot is lined up. " +
             "That's the moment to take it.",
-    ),
-    LegendItem(
-        FrameAi,
-        "Teal: the AI's suggestion",
-        "After you ask the AI coach, a teal box shows where it would put you. " +
-            "Clear it from the AI sheet.",
     ),
 )
 

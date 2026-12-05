@@ -1,13 +1,10 @@
 # Siyot: Google Play launch checklist
 
-Things the code can't do for you. Tick them off in order.
+Siyot is a free app with an optional tip jar. No server, no Firebase, no AI.
 
 ## Before the first upload
 
-- [ ] **Install Android SDK Platform 36** (SDK Manager). The project now compiles and
-      targets API 36, which Google Play requires for new apps.
-- [ ] Build and run on your phone: `.\gradlew.bat testDebugUnitTest assembleDebug`.
-- [ ] **Logo.** Send the square PNG (1024 x 1024). I'll turn it into the adaptive icon.
+- [ ] Build and test on a phone: `.\gradlew.bat testDebugUnitTest installDebug`.
 - [ ] **Signing.** Create the upload keystore and a `keystore.properties` file
       (both are gitignored), and back the keystore up. Enrol in Play App Signing.
       ```
@@ -16,30 +13,42 @@ Things the code can't do for you. Tick them off in order.
       `keystore.properties` (repo root) holds four lines: `storeFile=app/release.jks`,
       `storePassword=...`, `keyAlias=siyot`, `keyPassword=...`.
 - [ ] Build the release bundle: `.\gradlew.bat bundleRelease`, and test the
-      *release* build on a phone (R8 shrinking can break things that debug hides).
-- [ ] Deploy the backend and finish `backend/README.md` (Firebase + Play setup).
-- [ ] Add `app/google-services.json`.
+      *release* build on a phone (R8 shrinking can break things debug hides).
 
 ## Play Console
 
 - [ ] Create the app `com.syot` (the package id can't change after this).
-- [ ] Store listing: name Siyot, short and full description, screenshots (phone),
-      feature graphic 1024 x 500, icon 512 x 512.
-- [ ] **Privacy policy URL**: host `docs/PRIVACY_POLICY_DRAFT.md` (after filling it in).
-- [ ] **Data safety form.** Declare, for the AI coach: *Photos* are sent off the
-      device (processed, not stored), purpose App functionality. *Purchase
-      history* and a *user id* are collected for the credits. Payment info is
-      handled by Google Play. Data is encrypted in transit.
-- [ ] Content rating questionnaire. Target audience (not for children).
-- [ ] Subscriptions: product `siyot_ai` with base plans `starter`, `basic`, `pro`,
-      `premium` (see `backend/README.md`).
+- [ ] Store listing: name Siyot, short and full description, phone screenshots,
+      feature graphic 1024 x 500, icon 512 x 512 (`docs/play-store-icon-512.png`).
+- [ ] **Free app.** Set the price to Free. Mention "Optional tips" in the
+      description, since the listing will show "In-app purchases".
+- [ ] **Privacy policy URL**: host `docs/PRIVACY_POLICY_DRAFT.md` after filling it in.
+- [ ] **Data safety form.** Siyot collects and shares no user data. Photos stay on
+      the device. Purchases (tips) are handled by Google Play.
+- [ ] Content rating questionnaire. Target audience.
+
+## Tip jar (Monetize > In-app products)
+
+Tips only appear in the app once these exist and a build has been uploaded to a
+testing track. Create three **one-time products**:
+
+| Product id | Suggested name | Suggested price |
+|---|---|---|
+| `siyot_tip_small` | Small tip | ₱49 |
+| `siyot_tip_medium` | Buy me a coffee | ₱99 |
+| `siyot_tip_large` | Big thanks | ₱249 |
+
+Prices are up to you; the app shows whatever Google Play charges. The ids must
+match exactly. Add yourself under *License testing* to try a tip without being
+charged.
+
+## Testing track
+
 - [ ] **Closed testing.** New personal developer accounts must run a closed test
       with real testers for a minimum period before they can apply for production
       access. Check the current requirement in the Play Console help.
 
-## Known behaviours to be aware of
+## Known behaviours
 
-- Targeting API 36 means Android ignores the portrait lock on large screens
-  (tablets, foldables). The camera UI is designed for portrait phones.
-- The Subscription UI shows the price Google Play returns, in the buyer's currency.
-  The peso list prices in the app are only used for the "per credit" hint.
+- The camera supports portrait and landscape.
+- The ".5" zoom chip only appears on phones that let apps use their ultra-wide camera.

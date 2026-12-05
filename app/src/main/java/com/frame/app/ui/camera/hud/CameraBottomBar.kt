@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,7 +23,6 @@ import com.frame.app.ui.camera.LastPhotoThumbnail
 import com.frame.app.ui.camera.ShutterButton
 import com.frame.app.ui.components.GlassCircleButton
 import com.frame.app.ui.components.GlassPill
-import com.frame.app.ui.theme.FrameAccent
 import com.frame.app.ui.theme.FrameGreen
 import com.frame.app.ui.theme.Sizes
 import com.frame.app.ui.theme.Spacing
@@ -34,7 +32,7 @@ import com.frame.app.ui.theme.Spacing
  *
  * Portrait, bottom-up:
  *   1. thumbnail | shutter | flip camera
- *   2. GUIDED / GROUP / MINIMAL mode strip, timer at the left, AI at the right
+ *   2. GUIDED / GROUP / MINIMAL mode strip, with the timer at the left
  *   3. live status line (Guided and Group)
  *   4. zoom chips (.5  1x  2x)
  *
@@ -49,8 +47,6 @@ fun CameraBottomBar(
     onModeChange: (CameraMode) -> Unit,
     analysisEnabled: Boolean,
     onResumeAnalysis: () -> Unit,
-    adviceActive: Boolean,
-    onAiClick: () -> Unit,
     latestPhotoUri: String?,
     onOpenGallery: () -> Unit,
     shutterEnabled: Boolean,
@@ -82,8 +78,6 @@ fun CameraBottomBar(
         ModeRow(
             mode = mode,
             onModeChange = onModeChange,
-            adviceActive = adviceActive,
-            onAiClick = onAiClick,
             timer = timer,
             onCycleTimer = onCycleTimer,
             countingDown = countingDown,
@@ -198,13 +192,11 @@ private fun StatusLine(
     }
 }
 
-/** GUIDED / GROUP / MINIMAL, with the timer at the left and the AI button at the right. */
+/** GUIDED / GROUP / MINIMAL, with the self-timer at the left. */
 @Composable
 private fun ModeRow(
     mode: CameraMode,
     onModeChange: (CameraMode) -> Unit,
-    adviceActive: Boolean,
-    onAiClick: () -> Unit,
     timer: SelfTimer,
     onCycleTimer: () -> Unit,
     countingDown: Boolean,
@@ -213,7 +205,7 @@ private fun ModeRow(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        // Timer sits opposite the AI button; locked while a countdown runs.
+        // Locked while a countdown runs.
         if (!countingDown) {
             TimerButton(
                 timer = timer,
@@ -222,37 +214,5 @@ private fun ModeRow(
             )
         }
         ModeStrip(mode = mode, onSelect = onModeChange)
-        // Minimal hides the AI button, except while advice is active, so an
-        // on-screen AI target can always be reopened or cleared.
-        if (mode != CameraMode.MINIMAL || adviceActive) {
-            AiButton(
-                active = adviceActive,
-                onClick = onAiClick,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
-        }
     }
-}
-
-/**
- * The single AI control. Idle: glass circle with an amber sparkle. When advice
- * is waiting: solid amber with a dark sparkle (the shape is the same, the fill
- * changes). Tapping always opens the advice or requests it; clearing lives
- * inside the advice sheet.
- */
-@Composable
-private fun AiButton(
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    GlassCircleButton(
-        icon = Icons.Filled.AutoAwesome,
-        contentDescription = if (active) "AI tip ready" else "Get AI advice",
-        onClickLabel = if (active) "Open AI advice" else "Ask the AI photo coach. Uses 1 credit",
-        onClick = onClick,
-        modifier = modifier,
-        active = active,
-        tint = if (active) null else FrameAccent,
-    )
 }

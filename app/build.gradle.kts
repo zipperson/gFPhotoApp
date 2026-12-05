@@ -5,15 +5,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.kapt)
-    alias(libs.plugins.kotlin.serialization)
-}
-
-// Firebase is configured by google-services.json (download it from the Firebase
-// console for the app id below and put it in this folder; it is gitignored).
-// Without it the app still builds and runs, and the AI coach reports itself as
-// unavailable, so you can work on everything else without a Firebase project.
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
 }
 
 // Reads `name=value` from a simple properties file, or null. Hand-parsed because
@@ -159,18 +150,7 @@ dependencies {
     // Image loading (gallery thumbnails)
     implementation(libs.coil.compose)
 
-    // JSON (reading the AI response)
-    implementation(libs.kotlinx.serialization.json)
-
-    // Firebase: anonymous sign-in, the credits/AI callable functions, and App
-    // Check (Play Integrity) so only the real app can call them.
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.functions)
-    implementation(libs.firebase.appcheck.playintegrity)
-    debugImplementation(libs.firebase.appcheck.debug)
-
-    // Google Play Billing: the credit subscriptions
+    // Google Play Billing: the optional tip jar (one-time, consumable tips)
     implementation(libs.play.billing.ktx)
 
     // Unit testing

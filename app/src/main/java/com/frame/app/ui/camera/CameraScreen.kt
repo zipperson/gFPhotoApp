@@ -44,11 +44,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.frame.app.domain.composition.CompositionTarget
 import com.frame.app.domain.composition.DefaultCompositionEngine
-import com.frame.app.domain.composition.toBrief
 import com.frame.app.domain.composition.toThresholds
 import com.frame.app.domain.model.SubjectFrame
 import com.frame.app.domain.model.TiltState
-import com.frame.app.domain.scene.SceneContext
 import com.frame.app.domain.service.TargetSpec
 import com.frame.app.platform.camera.CameraLens
 import com.frame.app.platform.camera.CameraXController
@@ -72,14 +70,11 @@ import com.frame.app.platform.camera.ModeSwitchingAnalyzer
 import com.frame.app.platform.face.MlKitFaceGroupDetector
 import com.frame.app.domain.model.CameraMode
 import androidx.compose.ui.unit.dp
-import com.frame.app.viewmodel.PlansViewModel
 import com.frame.app.platform.filter.applyPhotoFilter
 import com.frame.app.ui.camera.hud.FilterStrip
 import com.frame.app.viewmodel.FilterViewModel
 import com.frame.app.viewmodel.OverlayViewModel
 import com.frame.app.viewmodel.OverlayViewModelFactory
-import com.frame.app.viewmodel.SceneAdviceViewModel
-import com.frame.app.viewmodel.SceneAdviceViewModelFactory
 import com.frame.app.viewmodel.StyleViewModel
 import com.frame.app.viewmodel.StyleViewModelFactory
 
@@ -88,7 +83,7 @@ import com.frame.app.viewmodel.StyleViewModelFactory
  *
  * A full-screen [PreviewView] (hosted via [AndroidView]) with the guidance
  * overlay and gesture layer on top, then the HUD: a slim top bar and a
- * thumb-zone bottom stack (status, mode strip + AI, thumbnail/shutter/flip).
+ * thumb-zone bottom stack (zoom, status, mode strip, thumbnail/shutter/flip).
  */
 @Composable
 fun CameraScreen(
@@ -99,6 +94,8 @@ fun CameraScreen(
     onOpenGallery: () -> Unit = {},
     /** Called after a photo is saved so the gallery/thumbnail can refresh. */
     onPhotoCaptured: () -> Unit = {},
+    /** Opens the donations page. */
+    onOpenSupport: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -195,14 +192,6 @@ fun CameraScreen(
 
     var showMoreSheet by remember { mutableStateOf(false) }
 
-    // AI credits and the plans sheet. Held in a ViewModel so a purchase that is
-    // still being verified survives leaving the screen.
-    val plansViewModel: PlansViewModel = viewModel(
-        factory = PlansViewModel.Factory(context.applicationContext),
-    )
-    val plansState by plansViewModel.state.collectAsStateWithLifecycle()
-    val creditBalance by plansViewModel.balance.collectAsStateWithLifecycle()
-    var showPlans by remember { mutableStateOf(false) }
     var showLegend by remember { mutableStateOf(false) }
     var focusTap by remember { mutableStateOf<FocusTap?>(null) }
 
@@ -217,23 +206,6 @@ fun CameraScreen(
         factory = StyleViewModelFactory(context.applicationContext),
     )
     val stylePrefs by styleViewModel.state.collectAsStateWithLifecycle()
-
-    // AI scene advice: on-demand OpenAI analysis of a captured frame.
-    val sceneAdviceViewModel: SceneAdviceViewModel = viewModel(
-        factory = SceneAdviceViewModelFactory(
-            appContext = context.applicationContext,
-            captureFrame = { suspendCaptureFrame(controller) },
-        ),
-    )
-    val sceneAdviceState by sceneAdviceViewModel.state.collectAsStateWithLifecycle()
-    val activeAdvice by sceneAdviceViewModel.activeAdvice.collectAsStateWithLifecycle()
-
-    // The ViewModel outlives this screen (e.g. across a gallery visit) but the
-    // controller doesn't, so always point frame capture at the *current* one.
-    DisposableEffect(controller) {
-        sceneAdviceViewModel.setCaptureSource { suspendCaptureFrame(controller) }
-        onDispose { sceneAdviceViewModel.setCaptureSource { null } }
-    }
 
     // Composition engine, tuned to the selected style. Recreated when the style
     // changes so advice/scoring tracks the chosen look. Pure + cheap.
@@ -266,37 +238,14 @@ fun CameraScreen(
         )
     } else null
 
-    // AI-suggested target, derived from the ViewModel's active advice so it
-    // survives navigating to the gallery and back; cleared only via the sheet.
-    val aiTarget = activeAdvice?.suggestedTarget?.let {
-        com.frame.app.domain.model.NormalizedRect(it.left, it.top, it.right, it.bottom)
-    }
-
-    // Is the live subject lined up with the AI target? Drives the "nailed it"
-    // confirmation and greens the AI zone.
-    val aiAligned = aiTarget?.let { t ->
-        subject.hasSubject && CompositionTarget.isAligned(subject, t)
-    } ?: false
-
     // Overlay pipeline: renderer builds a spec from current state + settings.
     val overlayRenderer = remember { DefaultOverlayRenderer() }
-    val aiTargetSpec = aiTarget?.let { rect ->
-        TargetSpec(
-            targetRect = rect,
-            // Arrow anchors at screen center in the overlay, so subjectCenter is
-            // unused for the AI target (null keeps it persistent when analysis
-            // is hidden and there's no detected subject).
-            subjectCenter = null,
-            aligned = aiAligned,
-        )
-    }
     val overlaySpec = overlayRenderer.buildSpec(
         subject = subject,
         tilt = tilt,
         composition = composition,
         settings = overlayPrefs.settings,
         target = target,
-        aiTarget = aiTargetSpec,
     )
 
     // Transient capture state, local to the screen.
@@ -368,7 +317,6 @@ fun CameraScreen(
     // "Shot ready": the subject sits in whichever target zone is on screen.
     // Greens the shutter ring and ticks once on the way in.
     val shotReady = overlaySpec.target?.aligned == true ||
-        overlaySpec.aiTarget?.aligned == true ||
         // Group mode has no target zone; a good group read is "ready".
         (groupMode && groupCount > 0 && composition.overall == CompositionRating.GOOD) ||
         // Top-down has no target zone either; "flat enough" is the ready state.
@@ -394,14 +342,6 @@ fun CameraScreen(
             kotlinx.coroutines.delay(90)
             showFlash = false
         }
-    }
-
-    // Fire a one-shot confirmation the moment the subject lines up with the AI
-    // target (declared here so `feedback` is in scope).
-    var aiWasAligned by remember { mutableStateOf(false) }
-    LaunchedEffect(aiAligned) {
-        if (aiAligned && !aiWasAligned) feedback = "Matched the AI shot — take it!"
-        aiWasAligned = aiAligned
     }
 
     Box(
@@ -505,40 +445,13 @@ fun CameraScreen(
             )
         }
 
-        // Bottom thumb-zone stack: status, mode strip + AI, thumbnail/shutter/flip.
+        // Bottom thumb-zone stack: zoom, status, mode strip, thumbnail/shutter/flip.
         CameraBottomBar(
             composition = composition,
             mode = overlayPrefs.mode,
             onModeChange = { overlayViewModel.setMode(it) },
             analysisEnabled = analysisEnabled,
             onResumeAnalysis = { analysisEnabled = true },
-            adviceActive = activeAdvice != null,
-            onAiClick = {
-                if (activeAdvice != null) {
-                    sceneAdviceViewModel.reopen()
-                } else {
-                    sceneAdviceViewModel.requestAdvice(
-                        if (groupMode) {
-                            // Group mode ignores the style: coach the whole group.
-                            SceneContext(
-                                styleName = "Group photo",
-                                styleTagline = "everyone in frame, centered, with room above",
-                                ruleSummary = composition.toRuleSummary(),
-                                styleBrief = "Fit every person comfortably in the frame, " +
-                                    "centered, with some space above the heads.",
-                                groupSize = groupCount,
-                            )
-                        } else {
-                            SceneContext(
-                                styleName = stylePrefs.style.displayName,
-                                styleTagline = stylePrefs.style.tagline,
-                                ruleSummary = composition.toRuleSummary(),
-                                styleBrief = stylePrefs.style.toBrief(),
-                            )
-                        }
-                    )
-                }
-            },
             latestPhotoUri = latestPhotoUri,
             onOpenGallery = onOpenGallery,
             shutterEnabled = cameraState.isReady && !isCapturing,
@@ -586,73 +499,19 @@ fun CameraScreen(
             hasFlashUnit = cameraState.hasFlashUnit,
             torchEnabled = cameraState.torchEnabled,
             onTorchChange = { controller.setTorch(it) },
-            creditsLabel = creditBalance?.let { "${it.total} credits left" },
-            onOpenPlans = { showPlans = true },
+            onOpenSupport = onOpenSupport,
             onOpenLegend = { showLegend = true },
             onDismiss = { showMoreSheet = false },
         )
     }
 
-    // AI advice result sheet (loading / result / offline / error).
-    SceneAdviceSheet(
-        state = sceneAdviceState,
-        onDismiss = { sceneAdviceViewModel.dismiss() },
-        onClear = { sceneAdviceViewModel.clearAdvice() },
-        onOpenPlans = {
-            sceneAdviceViewModel.dismiss()
-            showPlans = true
-        },
-    )
-
     if (showLegend) GuideLegendSheet(onDismiss = { showLegend = false })
-
-    if (showPlans) {
-        val activity = context as? android.app.Activity
-        PlansSheet(
-            balance = creditBalance,
-            offers = plansState.offers,
-            loading = plansState.loading,
-            busy = plansState.busy,
-            onSubscribe = { offer -> activity?.let { plansViewModel.purchase(it, offer) } },
-            onRetry = { plansViewModel.refresh() },
-            onDismiss = { showPlans = false },
-        )
-    }
-
-    // Purchase results ("You're all set", errors) use the same short message pill.
-    LaunchedEffect(plansState.message) {
-        plansState.message?.let {
-            feedback = it
-            plansViewModel.messageShown()
-        }
-    }
 }
+
 
 /** Portrait preview aspect ratio (width / height), ~9:16, used for composition
  *  evaluation. The exact value isn't critical for the current rules. */
 private const val PREVIEW_ASPECT_RATIO = 9f / 16f
-
-/** Bridge the controller's callback-based frame capture to a suspend function. */
-private suspend fun suspendCaptureFrame(controller: CameraXController): ByteArray? =
-    kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-        controller.captureForAnalysis { bytes ->
-            if (cont.isActive) cont.resumeWith(Result.success(bytes))
-        }
-    }
-
-/** Short, model-friendly summary of the current rule-engine read for context. */
-private fun com.frame.app.domain.model.CompositionResult.toRuleSummary(): String {
-    val scorePart = score?.let { "score $it" } ?: "no subject yet"
-    val topIssues = aspects
-        .filter { it.verdict == com.frame.app.domain.model.AspectVerdict.NEEDS_ADJUSTMENT }
-        .mapNotNull { it.detail }
-        .take(2)
-        .joinToString("; ")
-    return buildString {
-        append("rating ").append(overall.name).append(", ").append(scorePart)
-        if (topIssues.isNotEmpty()) append("; issues: ").append(topIssues)
-    }
-}
 
 /** Short centered message over the preview (errors, one-shot confirmations). */
 @Composable

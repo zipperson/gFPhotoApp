@@ -27,7 +27,6 @@ class DefaultOverlayRenderer : OverlayRenderer {
         composition: CompositionResult,
         settings: OverlaySettings,
         target: TargetSpec?,
-        aiTarget: TargetSpec?,
     ): OverlaySpec {
         // Held flat for a top-down shot, roll is meaningless, so show a bubble
         // level instead of the horizon line.
@@ -50,10 +49,8 @@ class DefaultOverlayRenderer : OverlayRenderer {
             subjectBox = subjectBox,
             landmarks = landmarks,
             faces = if (settings.showSubjectBox) subject.group?.faces.orEmpty() else emptyList(),
-            // Target guidance rides with subject-box visibility. An active AI
-            // target supersedes it so two competing zones never show at once.
-            target = if (settings.showSubjectBox && aiTarget == null) target else null,
-            aiTarget = aiTarget, // AI suggestion shows regardless of guide toggles
+            // Target guidance rides with subject-box visibility.
+            target = if (settings.showSubjectBox) target else null,
             referenceOutline = null, // Phase 5 reference feature
             opacity = settings.opacity.coerceIn(0f, 1f),
         )

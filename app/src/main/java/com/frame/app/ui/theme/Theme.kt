@@ -32,14 +32,13 @@ val SiyotEspresso = Color(0xFF3E2110)
 
 // Semantic colours over the camera preview. Each means one thing everywhere:
 //   amber (FrameAccent) = act on this     white = reference (grid, level)
-//   green (FrameGreen)  = done / ready    teal  (FrameAi) = AI suggestion
+//   green (FrameGreen)  = done / ready
 
 /** Action colour over the preview: the logo's highlight, lightened for contrast. */
 val FrameAccent = Color(0xFFF0B46A)
 val FrameWhite = Color(0xFFFFFFFF)
 val FrameBlack = Color(0xFF000000)
 val FrameGreen = Color(0xFF8BC47A)
-val FrameAi = Color(0xFF7CCFC8)
 
 /**
  * One light, warm scheme from the logo. The camera screen draws its own dark

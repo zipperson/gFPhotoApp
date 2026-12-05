@@ -20,7 +20,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.frame.app.domain.composition.GroupFraming
 import com.frame.app.domain.service.OverlaySpec
-import com.frame.app.ui.theme.FrameAi
 import com.frame.app.ui.theme.FrameGreen
 import com.frame.app.ui.theme.FrameAccent
 import kotlin.math.cos
@@ -28,7 +27,6 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 private val LevelGreen = FrameGreen
-private val AiCyan = FrameAi
 
 // Every guide is drawn on a dark halo so it stays readable over bright skies,
 // white walls and busy scenes alike. Widths are in dp (not raw pixels), so the
@@ -47,7 +45,6 @@ const val MIN_GUIDE_ALPHA = 0.6f
 
 private const val BRACKET_DP = 3f
 private const val ZONE_DP = 3f
-private const val AI_ZONE_DP = 3.5f
 private const val ARROW_DP = 4f
 private const val FACE_DP = 2.5f
 private const val CROSS_DP = 2.5f
@@ -56,7 +53,7 @@ private const val LEVEL_DP = 3f
 /**
  * Single Canvas that renders the whole composition overlay from an [OverlaySpec].
  * Everything is drawn in normalized space mapped to the canvas via
- * [OverlayMapping]. White/yellow/green/cyan with [OverlaySpec.opacity], each on a
+ * [OverlayMapping]. White/amber/green with [OverlaySpec.opacity], each on a
  * dark halo for contrast.
  */
 @Composable
@@ -125,35 +122,6 @@ fun CompositionOverlay(
                 val from = Offset(map.x(t.subjectCenter.x), map.y(t.subjectCenter.y))
                 val to = Offset(map.x(t.targetRect.centerX), map.y(t.targetRect.centerY))
                 drawGuidanceArrow(from, to, FrameAccent)
-            }
-        }
-
-        // AI-suggested target zone (distinct cyan; greens when aligned), with an
-        // arrow from the subject toward it and a label that confirms on success.
-        spec.aiTarget?.let { t ->
-            val r = t.targetRect
-            val color = if (t.aligned) LevelGreen else AiCyan
-            val tl = Offset(map.x(r.left), map.y(r.top))
-            val zone = Size(r.width * size.width, r.height * size.height)
-            haloRoundRect(color, tl, zone, radiusDp = 12f, widthDp = AI_ZONE_DP)
-            drawCaption(
-                textMeasurer = textMeasurer,
-                text = if (t.aligned) "Nailed it!" else "AI suggests",
-                color = color,
-                centerX = map.x(r.centerX),
-                zoneTop = tl.y,
-            )
-
-            // Arrow from screen center -> target center, telling the user which
-            // way to move the camera. Drawn whenever the target isn't centered.
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val targetCenter = Offset(map.x(r.centerX), map.y(r.centerY))
-            val dist = hypot(targetCenter.x - center.x, targetCenter.y - center.y)
-            if (dist > dp(16f)) {
-                drawGuidanceArrow(center, targetCenter, AiCyan)
-            } else {
-                // Target is essentially centered: mark the center as "good spot".
-                haloCircle(AiCyan, radius = dp(5f), center = center, widthDp = 2.5f)
             }
         }
 

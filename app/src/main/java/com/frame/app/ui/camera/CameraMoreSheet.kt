@@ -48,9 +48,8 @@ fun CameraMoreSheet(
     hasFlashUnit: Boolean,
     torchEnabled: Boolean,
     onTorchChange: (Boolean) -> Unit,
-    /** The AI credit balance line, e.g. "42 credits" (or null while loading). */
-    creditsLabel: String?,
-    onOpenPlans: () -> Unit,
+    /** Opens the donations page. */
+    onOpenSupport: () -> Unit,
     onOpenLegend: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -80,25 +79,15 @@ fun CameraMoreSheet(
             }
             SettingSwitchRow(
                 title = "Composition guidance",
-                subtitle = "Turn off to save battery. The AI coach still works",
+                subtitle = "Turn off to save battery. The camera still works",
                 checked = analysisEnabled,
                 onCheckedChange = onAnalysisChange,
-            )
-
-            SectionLabel("AI coach", modifier = Modifier.padding(top = Spacing.lg))
-            SettingActionRow(
-                title = "AI credits",
-                subtitle = (creditsLabel ?: "Checking your balance") + ". Tap for plans",
-                onClick = {
-                    onDismiss()
-                    onOpenPlans()
-                },
             )
 
             SectionLabel("Guides", modifier = Modifier.padding(top = Spacing.lg))
             SettingActionRow(
                 title = "What the guides mean",
-                subtitle = "Amber, white, green and teal explained",
+                subtitle = "Amber, white and green explained",
                 onClick = {
                     onDismiss()
                     onOpenLegend()
@@ -133,6 +122,16 @@ fun CameraMoreSheet(
                     thumbColor = SiyotBrown,
                     activeTrackColor = SiyotBrown,
                 ),
+            )
+
+            SectionLabel("Siyot", modifier = Modifier.padding(top = Spacing.lg))
+            SettingActionRow(
+                title = "Support Siyot",
+                subtitle = "Siyot is free. Leave a tip if it helped you",
+                onClick = {
+                    onDismiss()
+                    onOpenSupport()
+                },
             )
         }
     }
