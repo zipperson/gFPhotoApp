@@ -58,6 +58,21 @@ class CompositionTargetTest {
     }
 
     @Test
+    fun landscapeTarget_keepsAPersonsShapeOnScreen() {
+        val portrait = CompositionTarget.idealRect(CompositionThresholds.AESTHETIC_FULL_BODY, true)
+        val landscapeAspect = 16f / 9f
+        val landscape = CompositionTarget.idealRect(
+            CompositionThresholds.AESTHETIC_FULL_BODY, true, frameAspect = landscapeAspect,
+        )
+        // Same on-screen shape: width/height in real pixels is equal in both orientations.
+        val portraitShape = portrait.width * CompositionTarget.PORTRAIT_ASPECT / portrait.height
+        val landscapeShape = landscape.width * landscapeAspect / landscape.height
+        assertEquals(portraitShape, landscapeShape, 0.01f)
+        // So, as a fraction of the frame, the landscape box is much narrower.
+        assertTrue(landscape.width < portrait.width / 2f)
+    }
+
+    @Test
     fun target_staysWithinFrame() {
         val t = CompositionTarget.idealRect(CompositionThresholds.LOW_ANGLE, preferLeftThird = true)
         assertTrue(t.left >= 0f)

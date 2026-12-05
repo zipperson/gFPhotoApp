@@ -27,13 +27,18 @@ object CompositionTarget {
     fun idealRect(
         thresholds: CompositionThresholds,
         preferLeftThird: Boolean,
+        frameAspect: Float = PORTRAIT_ASPECT,
     ): NormalizedRect {
         // Target size: middle of the ideal band. Assume a portrait subject that's
         // taller than wide (typical standing person): height from the size band,
         // width a fraction of that.
         val targetHeight = ((thresholds.sizeIdealMin + thresholds.sizeIdealMax) / 2f)
             .coerceIn(0.2f, 0.95f)
-        val targetWidth = (targetHeight * SUBJECT_ASPECT).coerceIn(0.1f, 0.9f)
+        // SUBJECT_ASPECT is a fraction of a PORTRAIT frame's width. Scale it by the
+        // real frame shape so a standing person keeps their proportions in landscape
+        // (a 16:9 frame is ~3x wider relative to its height).
+        val targetWidth = (targetHeight * SUBJECT_ASPECT * PORTRAIT_ASPECT / frameAspect)
+            .coerceIn(0.05f, 0.9f)
 
         val centerX = when {
             thresholds.thirdsTolerance <= 0f -> 0.5f // centered styles
@@ -52,10 +57,11 @@ object CompositionTarget {
     fun idealRectFor(
         thresholds: CompositionThresholds,
         subject: SubjectFrame,
+        frameAspect: Float = PORTRAIT_ASPECT,
     ): NormalizedRect {
         val cx = subject.boundingBox?.centerX ?: 0.5f
         val preferLeft = cx <= 0.5f
-        return idealRect(thresholds, preferLeftThird = preferLeft)
+        return idealRect(thresholds, preferLeftThird = preferLeft, frameAspect = frameAspect)
     }
 
     /** Center offset from the subject's current center to the target center. */
@@ -104,6 +110,9 @@ object CompositionTarget {
 
     /** Standing-subject box is taller than wide. */
     private const val SUBJECT_ASPECT = 0.42f
+
+    /** Portrait preview shape (width / height). */
+    const val PORTRAIT_ASPECT = 9f / 16f
     // Loosened so real handheld framing actually reaches "aligned". Center
     // matters more than exact size (the skeleton box rarely matches exactly).
     private const val ALIGN_CENTER_TOL = 0.12f

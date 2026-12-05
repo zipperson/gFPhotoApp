@@ -10,7 +10,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import com.frame.app.ui.camera.hud.LandscapeRailWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -183,6 +188,8 @@ fun CameraScreen(
     // rules all follow the screen's rotation.
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // Preview shape (width / height). Shapes the target box so it fits a person.
+    val frameAspect = if (landscape) 1f / PREVIEW_ASPECT_RATIO else PREVIEW_ASPECT_RATIO
     val displayRotation = LocalView.current.display?.rotation ?: Surface.ROTATION_0
     LaunchedEffect(displayRotation) {
         levelSensor.displayRotation = displayRotation
@@ -221,14 +228,14 @@ fun CameraScreen(
     val composition = compositionEngine.evaluate(
         subject = subject,
         tilt = tilt,
-        frameAspectRatio = if (landscape) 1f / PREVIEW_ASPECT_RATIO else PREVIEW_ASPECT_RATIO,
+        frameAspectRatio = frameAspect,
     )
 
     // Target placement guidance: where the subject should sit for this style.
     // (Groups have no single ideal zone, so group mode shows no target.)
     val target = if (subject.hasSubject && !groupMode && !topDown) {
         val thresholds = stylePrefs.style.toThresholds()
-        val rect = CompositionTarget.idealRectFor(thresholds, subject)
+        val rect = CompositionTarget.idealRectFor(thresholds, subject, frameAspect)
         TargetSpec(
             targetRect = rect,
             subjectCenter = subject.boundingBox?.center,
@@ -424,7 +431,11 @@ fun CameraScreen(
             onOpenMore = { showMoreSheet = true },
             filterActive = filter.isActive,
             onToggleFilters = { showFilters = !showFilters },
-            modifier = Modifier.align(Alignment.TopCenter),
+            // Landscape: More lives in the right-hand rail, and the bar stops short of it.
+            showMore = !landscape,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(end = if (landscape) LandscapeRailWidth else 0.dp),
         )
 
         // Look chips, just under the zoom readout position.
@@ -434,9 +445,10 @@ fun CameraScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                // Directly under the top bar (48dp buttons + 8dp padding each side).
-                .padding(top = Spacing.xxl + Spacing.sm),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                // Directly under the top bar (48dp buttons + 8dp padding each side),
+                // and clear of the control rail in landscape.
+                .padding(top = Spacing.xxl + Spacing.sm, end = if (landscape) LandscapeRailWidth else 0.dp),
         ) {
             FilterStrip(
                 applied = filter,
@@ -469,6 +481,7 @@ fun CameraScreen(
             zoom = cameraState.effectiveZoom,
             onZoomPreset = { controller.zoomTo(it) },
             landscape = landscape,
+            onOpenMore = { showMoreSheet = true },
             modifier = if (landscape) Modifier.fillMaxSize() else Modifier.align(Alignment.BottomCenter),
         )
 

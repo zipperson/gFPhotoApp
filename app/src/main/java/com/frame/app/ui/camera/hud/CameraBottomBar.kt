@@ -6,9 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,9 +43,9 @@ import com.frame.app.ui.theme.Spacing
  *   3. live status line (Guided and Group)
  *   4. zoom chips (.5  1x  2x)
  *
- * Landscape: the shutter, thumbnail and flip button stack down the right edge
- * (where your thumb is), and the zoom chips, status line and mode strip sit in
- * the bottom centre of the preview.
+ * Landscape: a control rail down the right edge, where your thumb is (More,
+ * flip, shutter, gallery, timer, top to bottom). The zoom chips, status line and
+ * mode strip sit at the bottom centre of the preview area left of the rail.
  */
 @Composable
 fun CameraBottomBar(
@@ -63,6 +70,8 @@ fun CameraBottomBar(
     zoom: Float,
     onZoomPreset: (Float) -> Unit,
     landscape: Boolean,
+    /** Opens the More sheet; only used in landscape, where More sits in the rail. */
+    onOpenMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status: @Composable () -> Unit = {
@@ -88,34 +97,21 @@ fun CameraBottomBar(
     }
 
     if (landscape) {
-        Box(modifier = modifier.systemBarsPadding().padding(Spacing.md)) {
-            // Bottom-centre stack, kept clear of the control column on the right.
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(end = LANDSCAPE_PANEL_WIDTH + Spacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                chips()
-                status()
-                modeRow()
-            }
-            // Shutter, flip and thumbnail down the right edge.
-            Column(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                GlassCircleButton(
-                    icon = Icons.Filled.Cameraswitch,
-                    contentDescription = "Switch camera",
-                    onClick = onFlipCamera,
-                )
-                Shutter(shutterEnabled, countingDown, shotReady, onCapture)
-                LastPhotoThumbnail(photoUri = latestPhotoUri, onClick = onOpenGallery)
-            }
-        }
+        LandscapeLayout(
+            modifier = modifier,
+            chips = chips,
+            status = status,
+            mode = mode,
+            onModeChange = onModeChange,
+            onOpenMore = onOpenMore,
+            onFlipCamera = onFlipCamera,
+            shutter = { Shutter(shutterEnabled, countingDown, shotReady, onCapture) },
+            latestPhotoUri = latestPhotoUri,
+            onOpenGallery = onOpenGallery,
+            timer = timer,
+            onCycleTimer = onCycleTimer,
+            countingDown = countingDown,
+        )
         return
     }
 
@@ -151,9 +147,82 @@ fun CameraBottomBar(
     }
 }
 
-/** Width reserved for the landscape control column (shutter 80dp plus breathing room). */
-private val LANDSCAPE_PANEL_WIDTH = Sizes.shutter + Spacing.md
+/**
+ * Width of the landscape control rail: the 80dp shutter plus a 16dp margin
+ * either side. The camera screen keeps its top bar and filter chips clear of it.
+ */
+val LandscapeRailWidth = Sizes.shutter + Spacing.md * 2
 
+/**
+ * Landscape: the rail on the right edge, top to bottom More, flip, shutter,
+ * gallery, timer, with the shutter vertically centred. The bottom stack is
+ * centred in the preview area to the left of the rail. Both stay inside the
+ * safe area, so the nav bar or camera cutout on either side never covers them.
+ */
+@Composable
+private fun LandscapeLayout(
+    modifier: Modifier,
+    chips: @Composable () -> Unit,
+    status: @Composable () -> Unit,
+    mode: CameraMode,
+    onModeChange: (CameraMode) -> Unit,
+    onOpenMore: () -> Unit,
+    onFlipCamera: () -> Unit,
+    shutter: @Composable () -> Unit,
+    latestPhotoUri: String?,
+    onOpenGallery: () -> Unit,
+    timer: SelfTimer,
+    onCycleTimer: () -> Unit,
+    countingDown: Boolean,
+) {
+    Box(modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(end = LandscapeRailWidth, bottom = Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            chips()
+            status()
+            ModeStrip(mode = mode, onSelect = onModeChange)
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(LandscapeRailWidth)
+                .fillMaxHeight()
+                .padding(vertical = Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            GlassCircleButton(
+                icon = Icons.Filled.MoreHoriz,
+                contentDescription = "More settings",
+                onClick = onOpenMore,
+            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                GlassCircleButton(
+                    icon = Icons.Filled.Cameraswitch,
+                    contentDescription = "Switch camera",
+                    onClick = onFlipCamera,
+                )
+                shutter()
+                LastPhotoThumbnail(photoUri = latestPhotoUri, onClick = onOpenGallery)
+            }
+            // Locked while a countdown runs; the slot keeps the shutter centred.
+            if (countingDown) {
+                Spacer(modifier = Modifier.size(Sizes.touchTarget))
+            } else {
+                TimerButton(timer = timer, onClick = onCycleTimer)
+            }
+        }
+    }
+}
 @Composable
 private fun Shutter(
     enabled: Boolean,

@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
@@ -40,11 +44,15 @@ fun CameraTopBar(
     filterActive: Boolean,
     onToggleFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False in landscape, where More lives in the control rail instead. */
+    showMore: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .statusBarsPadding()
+            // Clear the status bar, and in landscape the nav bar and camera cutout
+            // too, whichever side they're on.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = Spacing.md, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -88,10 +96,15 @@ fun CameraTopBar(
             )
         }
 
-        GlassCircleButton(
-            icon = Icons.Filled.MoreHoriz,
-            contentDescription = "More settings",
-            onClick = onOpenMore,
-        )
+        if (showMore) {
+            GlassCircleButton(
+                icon = Icons.Filled.MoreHoriz,
+                contentDescription = "More settings",
+                onClick = onOpenMore,
+            )
+        } else {
+            // Same width as the button, so the style pill stays put.
+            Spacer(modifier = Modifier.size(Sizes.touchTarget))
+        }
     }
 }
